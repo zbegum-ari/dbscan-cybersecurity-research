@@ -1,0 +1,10 @@
+\begin{tabular}{lrrr}
+\toprule
+Ön işleme (q95) & $\varepsilon$ & Gürültü (\%) & F1 \\
+\midrule
+log + RobustScaler & 1.37$\pm$0.04 & 2.4$\pm$0.3 & 0.057$\pm$0.029 \\
+log + StandardScaler & 2.07$\pm$0.05 & 2.8$\pm$0.2 & 0.123$\pm$0.032 \\
+RobustScaler (log yok) & \multicolumn{3}{c}{bellek sınırı: atlandı} \\
+StandardScaler (log yok) & 2.42$\pm$0.06 & 3.0$\pm$0.1 & 0.099$\pm$0.006 \\
+\bottomrule
+\end{tabular}

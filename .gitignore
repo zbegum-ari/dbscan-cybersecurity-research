@@ -1,0 +1,9 @@
+data/raw/
+__pycache__/
+.pytest_cache/
+.venv/
+report/*.aux
+report/*.log
+report/*.fls
+report/*.fdb_latexmk
+report/*.out

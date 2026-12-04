@@ -1,0 +1,8 @@
+family,n,noise_pct,clustered_pct,n_clusters_spanned
+Benign,18998,0.92,99.08,1
+Botnet,167,1.8,98.2,1
+BruteForce,167,0.0,100.0,1
+DDoS,167,0.0,100.0,1
+DoS,167,0.6,99.4,1
+PortScan,167,1.8,98.2,1
+WebAttack,167,0.0,100.0,1

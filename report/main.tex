@@ -1,0 +1,771 @@
+% ======================================================================
+% ISE 521 - Konu 09: DBSCAN ve Gurultu Ayristirma
+% Overleaf'te IEEEtran (resmi IEEE konferans sablonu) ile derlenir.
+% IEEEtran.cls bulunamazsa ayni olculerde article sinifina duser.
+% ======================================================================
+\IfFileExists{IEEEtran.cls}{%
+  \documentclass[conference]{IEEEtran}\def\UseIEEE{1}%
+}{%
+  \documentclass[10pt,twocolumn,letterpaper]{article}%
+}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{turkish.ldf}{\usepackage[turkish,shorthands=off]{babel}}{}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[hidelinks]{hyperref}
+
+\ifdefined\UseIEEE\else
+  % --- IEEEtran yoksa: IEEE konferans olculeri + komut uyumlulugu ---
+  \usepackage[letterpaper,top=0.75in,bottom=1in,left=0.625in,
+              right=0.625in,columnsep=0.25in]{geometry}
+  \usepackage{titlesec}
+  \titleformat{\section}{\centering\normalsize\scshape}{\Roman{section}.}{0.5em}{}
+  \titleformat{\subsection}{\normalsize\itshape}{\Alph{subsection}.}{0.5em}{}
+  \titlespacing*{\section}{0pt}{8pt}{4pt}
+  \titlespacing*{\subsection}{0pt}{6pt}{3pt}
+  \newcommand{\IEEEauthorblockN}[1]{{\normalsize #1}\\}
+  \newcommand{\IEEEauthorblockA}[1]{\parbox{0.9\textwidth}{\centering\small\itshape #1}}
+  \newenvironment{IEEEkeywords}{\par\noindent\small\textbf{\textit{Anahtar
+    kelimeler}}---}{\par}
+  \renewcommand{\abstractname}{\textit{Özet}}
+  \usepackage{caption}
+  \captionsetup{font=small,labelsep=period}
+  \setlength{\abovecaptionskip}{3pt}
+\fi
+
+\renewcommand{\figurename}{Şekil}
+\renewcommand{\tablename}{Tablo}
+\renewcommand{\refname}{Kaynaklar}
+\floatname{algorithm}{Algoritma}
+\providecommand{\IEEEkeywordsname}{Anahtar kelimeler}
+\renewcommand{\IEEEkeywordsname}{Anahtar kelimeler}
+
+% --- Deney ciktilari (koddan otomatik uretilir) ---
+\input{generated/synthetic_macros.tex}
+\IfFileExists{generated/cic_macros.tex}{\input{generated/cic_macros.tex}}{}
+\input{generated/cic_placeholders.tex}
+\input{generated/tr_hyphenation.tex}
+\newcommand{\cicinput}[1]{\IfFileExists{generated/#1}{\resizebox{\columnwidth}{!}{\input{generated/#1}}}%
+  {\fbox{\parbox{0.9\columnwidth}{\centering\color{red}\small
+  CICIDS2017 sonucu bekleniyor: \texttt{\detokenize{#1}}}}}}
+\newcommand{\cicfig}[2]{\IfFileExists{../results/figures/#1.pdf}%
+  {\includegraphics[width=#2]{../results/figures/#1.pdf}}%
+  {\fbox{\parbox[c][3.6cm]{\dimexpr#2-2\fboxsep-2\fboxrule}{\centering\color{red}\small
+  CICIDS2017 şekli bekleniyor: \texttt{\detokenize{#1}}}}}}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\graphicspath{{../results/figures/}}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.9}\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\bottomfraction}{0.6}\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}\renewcommand{\dblfloatpagefraction}{0.85}
+\date{}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+
+\begin{document}
+
+\title{DBSCAN Tabanlı Yoğunluk Kümeleme ile Ağ Trafiğinde Saldırı ve
+Anomali Tespiti: Gürültü Ayrıştırma ve Parametre Duyarlılığı Analizi}
+
+\author{%
+\IEEEauthorblockN{Mücahit KAHVECİ (Y255052070), \quad
+Zeynep Begüm ARI (Y265052008)}
+\IEEEauthorblockA{Bilişim Sistemleri Mühendisliği, Sakarya Üniversitesi,
+Sakarya, Türkiye\\
+ISE 521 -- Yapay Zekâda Öğrenme Yöntemleri, Konu 09\\
+Kod deposu: \todo{GitHub adresi eklenecek}}}
+
+\maketitle
+
+\begin{abstract}
+DBSCAN, küme sayısını önceden istemeden rastgele şekilli kümeleri bulan
+ve hiçbir yoğun bölgeye bağlanmayan noktaları \emph{gürültü} olarak
+ayıran yoğunluk tabanlı bir kümeleme algoritmasıdır. Bu çalışmada
+kümelerin çekirdek noktaların $\varepsilon$-grafının bağlı bileşenleri
+olduğu ve çekirdek koşulunun bir yoğunluk kestirimi eşiğine denk
+düştüğü gösterilmiştir. NumPy ile sıfırdan yazılan algoritma,
+\AgreeSettings{} parametre ayarının tamamında scikit-learn ile aynı
+çekirdek ve gürültü kümelerini üretmiştir. Gürültü eklenmiş iki hilal
+verisinde DBSCAN ARI\,=\,\AriMoons{} elde ederken K-Means
+\AriKmeans{}'de kalmış; ancak eklenen gürültünün yalnızca yaklaşık
+üçte ikisi gürültü olarak bulunmuştur: DBSCAN'in gürültüsü ``seyrek''
+demektir, ``farklı kaynaklı'' değil. Farklı yoğunluklu kümelerde tek
+bir $\varepsilon$ yetersiz kalmıştır (en iyi ARI \DensBestAri{},
+HDBSCAN \DensHdbAri{}). CICIDS2017'de (22 akış özelliği, 20.000
+akışlık örneklemler, \CicSeeds{} tohum) etiketsiz DBSCAN'in gürültüsü
+saldırıların yalnızca \%\CicRQpct{}'ünü yakalamıştır; DDoS ve DoS
+akışları \%1 saldırı oranında çoğunlukla gürültüyken \%5'te kendi
+yoğun bölgelerini oluşturmuş, veri setinin doğal oranında ve kopya
+kayıtlar korunduğunda da sonuç değişmemiştir. Pazartesi'nin normal
+trafiğinden kurulan profile uzaklık ROC-AUC\,=\,\NovAuc{} vermiş ve
+DDoS ile PortScan akışlarının \%90'ını yakalamıştır; ancak bu skor
+basit bir $k$-NN uzaklığından ayırt edilemez, Isolation Forest ise
+daha iyidir.
+\end{abstract}
+
+\begin{IEEEkeywords}
+DBSCAN, yoğunluk tabanlı kümeleme, gürültü tespiti, anomali tespiti,
+ağ saldırı tespiti, CICIDS2017
+\end{IEEEkeywords}
+
+% ======================================================================
+\section{Giriş}
+% ======================================================================
+K-Means gibi mesafe tabanlı yöntemler uzayı Voronoi hücrelerine böler:
+yalnızca dışbükey kümeleri temsil edebilir, küme sayısını ($k$) önceden
+ister ve aykırı noktaları da bir kümeye katar. Gerçek verideki kümeler
+ise çoğu zaman eğri ya da iç içedir ve veri gürültü içerir.
+
+Ester vd.~\cite{ester1996} 1996'da bu üç sorunu birlikte ele alan DBSCAN
+(\emph{Density-Based Spatial Clustering of Applications with Noise})
+algoritmasını önermiştir. Temel fikir sezgiseldir: \emph{küme, yoğun
+bölgelerin birbirine bağlanan bir zinciridir; hiçbir yoğun bölgeye
+ulaşamayan nokta gürültüdür}. Algoritma iki parametreyle çalışır:
+komşuluk yarıçapı $\varepsilon$ ve bir noktanın ``yoğun'' sayılması için
+gereken en az komşu sayısı MinPts.
+
+Ağ güvenliğinde anomali tespiti, normal trafiğin bir profilini çıkarıp
+bu profilden sapan davranışı işaretleme fikrine dayanır
+\cite{chandola2009,sommer2010}. DBSCAN'in gürültü kavramı bu fikirle
+doğal biçimde örtüşüyor gibi görünür: yoğun kümeler olağan trafik,
+gürültü noktaları şüpheli akışlar. Ancak bu örtüşme bir varsayımdır ve
+bu çalışmanın sınadığı temel sorudur.
+
+Katkılar: (i) biçimsel tanımların graf ve yoğunluk kestirimi
+yorumlarıyla sunulması; (ii) sıfırdan gerçekleştirim ve scikit-learn
+\cite{pedregosa2011} ile ayar ayar doğrulama; (iii) bölge sorgusu
+sürecinin, $k$-mesafe ile $\varepsilon$ seçiminin ve parametre
+duyarlılığının sentetik veride görselleştirilmesi; (iv) CICIDS2017
+\cite{sharafaldin2018} üzerinde, etiketler yalnızca değerlendirmede
+kullanılarak, gürültü ile saldırı kavramlarının saldırı ailelerine göre
+ne ölçüde örtüştüğünün, tohum tekrarları, gerçekçi saldırı oranı ve
+temel yöntemlerle karşılaştırılarak analizi.
+
+% ======================================================================
+\section{Literatür Taraması ve Kronolojik Gelişim}
+% ======================================================================
+\textbf{Öncü çalışma (1996).} DBSCAN~\cite{ester1996}, uzamsal
+veritabanlarında rastgele şekilli kümeleri bulmak ve gürültüyü ayırmak
+için yoğunluk-erişilebilirlik ve yoğunluk-bağlantılılık kavramlarını
+tanımlamış, R*-ağacı gibi bir indeksle bölge sorgularının hızlanacağını
+öngörmüştür. Sander vd.~\cite{sander1998} GDBSCAN ile tanımı keyfi
+komşuluk ve ``yoğunluk'' yüklemlerine genellemiş, MinPts için
+$2\cdot d$ ($d$: boyut) sezgisini önermiştir.
+
+\textbf{Farklı yoğunluk sorunu.} Tek bir global $\varepsilon$, farklı
+yoğunluktaki kümeleri aynı anda yakalayamaz. OPTICS~\cite{ankerst1999}
+tek bir kümeleme yerine noktaların erişilebilirlik sıralamasını
+üreterek tüm $\varepsilon$ değerlerine karşılık gelen yapıyı tek
+geçişte görünür kılmıştır. HDBSCAN~\cite{campello2013} bu fikri tam bir
+yoğunluk hiyerarşisine dönüştürüp en kararlı kümeleri seçerek
+$\varepsilon$ parametresini ortadan kaldırmıştır.
+
+\textbf{Yoğunluk tabanlı aykırı değer tespiti.} LOF~\cite{breunig2000},
+gürültüyü ikili bir etiket yerine noktanın komşularına göre göreli
+yoğunluğunu ölçen sürekli bir aykırılık skoru olarak tanımlamıştır.
+
+\textbf{Karmaşıklık tartışması.} Gan ve Tao~\cite{gan2015}, özgün
+makaledeki $O(n\log n)$ iddiasının en kötü durumda geçerli olmadığını
+($O(n^2)$; $d\geq3$ için $\Omega(n^{4/3})$ alt sınır) göstermiş, yaklaşık
+DBSCAN önermiştir. Schubert vd.~\cite{schubert2017} iyi seçilmiş
+parametrelerle özgün algoritmanın rekabetçi kaldığını savunmuş ve
+parametre seçimi için sezgiler sunmuştur.
+
+\textbf{Ağ saldırı tespitinde kümeleme.} Eskin vd.~\cite{eskin2002}
+etiketsiz ağ verisinde anomali tespitini, normal bağlantıların çoğunlukta
+ve saldırıların seyrek olduğu varsayımına dayanan geometrik bir çerçeve
+olarak formüle etmiştir. Chandola vd.~\cite{chandola2009} kümeleme
+tabanlı tespitin bu varsayımlara bağımlılığını sistematik olarak
+sınıflandırmıştır. Sommer ve Paxson~\cite{sommer2010} ağ saldırı
+tespitinin diğer makine öğrenmesi uygulamalarından temelden farklı
+olduğunu, yüksek yanlış alarm maliyeti ve anlamsal boşluk gibi
+zorluklar taşıdığını vurgulamıştır. Arp vd.~\cite{arp2022} güvenlik
+alanındaki makine öğrenmesi çalışmalarında veri sızıntısı ve gerçekçi
+olmayan taban oranları gibi tuzakların yaygın olduğunu göstermiştir.
+DBSCAN'in CICIDS2017 üzerindeki güncel kullanımları çoğunlukla
+hibrittir: Najafimehr vd.~\cite{najafimehr2022} akışları önce DBSCAN
+ile kümeleyip ardından denetimli bir sınıflandırıcı kullanan bir DDoS
+tespit yöntemi önermiş, Kaliyaperumal vd.~\cite{kaliyaperumal2024}
+DBSCAN'i OCSVM ve otokodlayıcının anormal saydığı trafiği gruplamak
+için kullanmıştır. Bu çalışmalar DBSCAN'in gürültü etiketini tek başına
+bir dedektör olarak sınamaz; bu bildirinin odağı tam olarak budur.
+
+\textbf{Veri seti.} CICIDS2017~\cite{sharafaldin2018} beş günlük
+arka plan trafiği ve güncel saldırıları CICFlowMeter akış özellikleriyle
+sunar; akış üretimi ve etiketlemedeki hataları
+\cite{engelen2021,lanvin2022} belgelemiştir.
+
+% ======================================================================
+\section{Matematiksel Formülasyon ve Algoritmik Teori}
+% ======================================================================
+\subsection{Temel tanımlar}
+$D=\{x_1,\dots,x_n\}\subset\mathbb{R}^d$ veri seti olsun. Mesafe olarak
+Minkowski ailesi kullanılır ($p=2$ Öklid, $p=1$ Manhattan,
+$p=\infty$ Chebyshev):
+\begin{equation}
+d_p(x,y)=\Big(\textstyle\sum_{j=1}^{d}|x_j-y_j|^p\Big)^{1/p}.
+\label{eq:dist}
+\end{equation}
+Bir noktanın \emph{$\varepsilon$-komşuluğu} (noktanın kendisi dahil):
+\begin{equation}
+N_\varepsilon(p)=\{q\in D \;:\; d(p,q)\le\varepsilon\}.
+\label{eq:neigh}
+\end{equation}
+$N_\varepsilon(p)$'yi hesaplayan işleme \emph{bölge sorgusu} (region query) denir.
+Nokta tipleri şöyle tanımlanır:
+\begin{align}
+\text{Çekirdek: }& |N_\varepsilon(p)|\ \ge\ \text{MinPts}, \label{eq:core}\\
+\text{Sınır: }& p\notin C,\ \exists\,c\in C:\ p\in N_\varepsilon(c),
+\label{eq:border}\\
+\text{Gürültü: }& p\notin C,\ \nexists\,c\in C:\ p\in N_\varepsilon(c),
+\label{eq:noise}
+\end{align}
+burada $C$ çekirdek noktalar kümesidir.
+
+\textbf{Erişilebilirlik ve bağlantılılık.} $q\in N_\varepsilon(p)$ ve
+$p\in C$ ise $q$, $p$'den \emph{doğrudan yoğunluk-erişilebilirdir}
+($p\triangleright q$). Bu ilişki asimetriktir: sınır nokta bir çekirdeğe
+erişilebilir, ancak sınır noktadan hiçbir yere erişilemez.
+$p=p_1\triangleright p_2\triangleright\dots\triangleright p_m=q$
+zinciri varsa $q$, $p$'den \emph{yoğunluk-erişilebilirdir}. Ortak bir
+$o$ noktasından hem $p$ hem $q$ erişilebiliyorsa ikisi
+\emph{yoğunluk-bağlantılıdır}; bu ilişki simetriktir.
+
+\textbf{Küme.} Boş olmayan $K\subseteq D$ kümesi, (i) \emph{maksimallik}:
+$p\in K$ ve $q$, $p$'den erişilebilirse $q\in K$; (ii)
+\emph{bağlantılılık}: $\forall p,q\in K$ yoğunluk-bağlantılı
+koşullarını sağlıyorsa bir kümedir. Ester vd.~\cite{ester1996}
+herhangi bir çekirdek noktadan erişilebilen tüm noktaların bir küme
+oluşturduğunu ve her kümenin bu yolla elde edildiğini göstermiştir;
+algoritma tam olarak bu sonucu uygular.
+
+\subsection{Amaç fonksiyonu yerine graf yorumu}
+DBSCAN, K-Means veya GMM gibi bir amaç fonksiyonunu optimize etmez;
+gradyanı ve yinelemeli güncelleme kuralı yoktur. Algoritma tanımlara
+göre \emph{deterministik bir graf işlemidir}. Çekirdek noktalar
+üzerinde
+\begin{equation}
+G_\varepsilon=(C,E),\quad E=\{(p,q)\in C^2: d(p,q)\le\varepsilon\}
+\label{eq:graph}
+\end{equation}
+grafı kurulduğunda kümeler, $G_\varepsilon$'un bağlı bileşenlerine,
+bileşendeki bir çekirdeğin $\varepsilon$-komşuluğuna düşen sınır
+noktalar eklenerek elde edilir. Bu yorum üç sonucu doğrudan verir:
+(a) küme sayısı bir girdi değil, grafın bileşen sayısı olan bir
+\emph{çıktıdır}; DBSCAN bu nedenle $k$ istemez; (b) çekirdek ve gürültü
+kümeleri parametrelerle tek türlü belirlenir; (c) iki farklı kümenin
+çekirdeğine komşu olan bir sınır noktanın ataması işleme sırasına
+bağlıdır. MinPts\,$\le 2$ için her komşu çifti bir kenar ürettiğinden
+DBSCAN, tek bağlantılı (single-linkage) hiyerarşinin $\varepsilon$
+yüksekliğindeki kesimine indirgenir.
+
+\subsection{Olasılıksal yorum: yoğunluk eşiği}
+$V_d$ birim $d$-boyutlu topun hacmi olsun. Düzgün (uniform) çekirdekli
+yoğunluk kestirimi
+\begin{equation}
+\hat f_\varepsilon(x)=\frac{|N_\varepsilon(x)|}{n\,V_d\,\varepsilon^d}
+\label{eq:kde}
+\end{equation}
+ile çekirdek koşulu (\ref{eq:core}),
+$\hat f_\varepsilon(x)\ge\lambda=\text{MinPts}/(n V_d \varepsilon^d)$
+eşitsizliğine denktir. Dolayısıyla DBSCAN kümeleri, yoğunluğun $\lambda$
+seviye kümesinin bağlı bileşenlerinin bir kestirimidir. MinPts'i
+artırmak (i) $\lambda$ eşiğini yükseltir ve (ii) kestirimin varyansını
+düşürür; $\varepsilon$ ise hem eşiği hem kestirimin pürüzsüzlüğünü
+belirler. Tek bir $\lambda$ seçmek zorunda olmak, farklı yoğunluklu
+kümelerin neden aynı anda bulunamadığını açıklar; HDBSCAN~\cite{campello2013}
+tüm $\lambda$ değerlerini birlikte inceler.
+
+\subsection{$k$-mesafe ve $\varepsilon$ seçimi}
+$k\text{-dist}(p)$, $p$'nin kendisi hariç $k$. en yakın komşusuna
+uzaklığı olsun. $N_\varepsilon(p)$ noktanın kendisini içerdiğinden,
+$k=\text{MinPts}-1$ için
+\begin{equation}
+p\in C \iff k\text{-dist}(p)\le\varepsilon .
+\label{eq:kdist}
+\end{equation}
+$k$-mesafeler artan sırada çizildiğinde, kümelerin içindeki noktalar
+düz ve yavaş artan bir bölge, gürültü noktaları ise sağ uçta dik bir
+yükseliş oluşturur. Dirsekteki değer $\varepsilon$ seçilirse
+(\ref{eq:kdist}) gereği bu noktadan solda kalanların hepsi çekirdek
+olur. Dirseği nesnel bulmak için eksenler $[0,1]$'e ölçeklenmiş eğri
+$(\tilde x_i,\tilde y_i)$ üzerinde, uçları birleştiren doğruya en uzak
+nokta seçilir:
+\begin{equation}
+i^\ast=\arg\max_i\ (\tilde x_i-\tilde y_i)/\sqrt2,\qquad
+\varepsilon=k\text{-dist}_{(i^\ast)} .
+\label{eq:elbow}
+\end{equation}
+
+\subsection{Algoritma ve karmaşıklık}
+Algoritma~\ref{alg:dbscan} gerçekleştirimimizi özetler. Her nokta en çok
+bir kez sorgulanır (önce gürültü sanılıp sonradan sınıra dönen noktalar
+yeniden sorgulanmaz), yani $n$ adet bölge sorgusu yapılır. İndekssiz
+doğrusal taramada her sorgu $O(nd)$ olduğundan toplam süre $O(n^2d)$,
+ek bellek $O(n)$'dir. KD/Ball-ağacı indeksleri düşük boyutta sorguyu
+hızlandırır, ancak en kötü durum $O(n^2)$ olarak kalır~\cite{gan2015}.
+
+\begin{algorithm}[t]
+\caption{DBSCAN (\texttt{dbscan\_from\_scratch.py})}
+\label{alg:dbscan}
+\small
+\begin{algorithmic}[1]
+\State tüm noktalar $\gets$ \textsc{Bakılmadı}; $c\gets -1$
+\For{her $p\in D$ ile etiket(p)\,=\,\textsc{Bakılmadı}}
+  \State $N\gets N_\varepsilon(p)$ \Comment{bölge sorgusu}
+  \If{$|N|<\text{MinPts}$} etiket(p)$\gets$\textsc{Gürültü}; \textbf{devam}
+  \EndIf
+  \State $c\gets c+1$;\ etiket(p)$\gets c$;\ $Q\gets N\setminus\{p\}$
+  \While{$Q\neq\emptyset$} \Comment{BFS}
+    \State $q\gets Q$.çıkar()
+    \If{etiket(q)\,=\,\textsc{Gürültü}} etiket(q)$\gets c$ \Comment{sınır}
+    \ElsIf{etiket(q)\,=\,\textsc{Bakılmadı}}
+      \State etiket(q)$\gets c$;\ $N_q\gets N_\varepsilon(q)$
+      \If{$|N_q|\ge\text{MinPts}$} $Q\gets Q\cup N_q$ \Comment{çekirdek}
+      \EndIf
+    \EndIf
+  \EndWhile
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+% ======================================================================
+\section{Mekanizma Analizi ve Deneysel Doğrulama}
+% ======================================================================
+\subsection{Deney düzeni}
+Tüm deneyler Python~3, NumPy ve scikit-learn~1.9 ile, sabit tohum
+(\texttt{seed}\,=\,42) kullanılarak yapılmıştır; tek komut
+(\texttt{python run\_all.py}) bütün şekil ve tabloları yeniden üretir.
+Sentetik deneylerde 500 noktalık iki hilal (\texttt{noise}\,=\,0.06) ve
+iç içe daire (\texttt{factor}\,=\,0.5) verilerine, veri sınırlarının 0.2
+dışına taşan bir kutudan 50 düzgün gürültü noktası (\%9.1) eklenmiştir.
+$d=2$ olduğundan MinPts\,=\,$2d$\,=\,4~\cite{sander1998} alınmış,
+$\varepsilon$ Denk.~(\ref{eq:elbow}) ile seçilmiştir.
+
+\subsection{Deney 1: Bölge sorgusu ve nokta tipleri}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_region_query_steps.pdf}
+\caption{Bölge sorgusu sürecinin sıfırdan yazılan koddan kaydedilen
+olaylarla adım adım izlenmesi ($\varepsilon$\,=\,0.25, MinPts\,=\,4).
+Mavi daire son sorgunun $\varepsilon$-komşuluğudur. (a) İlk sorgu yeni
+bir küme açar. (b) Küme yalnızca çekirdeklerin komşuları üzerinden
+genişler. (c) Daha önce gürültü işaretlenen bir nokta, bir çekirdeğin
+komşuluğuna düştüğü için sınır noktaya döner. (d) Sonuç: çekirdek
+(daire), sınır (üçgen), gürültü (çarpı).}
+\label{fig:steps}
+\end{figure*}
+
+Şekil~\ref{fig:steps}, kodun her bölge sorgusu ve etiket atamasını
+kaydetmesiyle elde edilen \StepEvents{} olaydan dört anı göstermektedir.
+Panel (c) algoritmanın en ince noktasını belgeler: bir nokta kendi
+komşuluğu küçük olduğu için önce gürültü sayılır, ancak sonradan bir
+çekirdeğin komşuluğunda bulunduğu anlaşılınca sınır noktaya döner; bu
+olay bu küçük veri setinde \StepBTN{} kez gerçekleşmiştir.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.49\textwidth]{fig_kdistance.pdf}\hfill
+\includegraphics[width=0.49\textwidth]{fig_point_types.pdf}
+\caption{Solda: sıralı 3-mesafe grafikleri (MinPts\,=\,4); kırmızı nokta
+Denk.~(\ref{eq:elbow}) ile bulunan dirsektir ve solundaki noktalar
+çekirdek olur. Sağda: bu $\varepsilon$ ile çekirdek (daire), sınır
+(üçgen) ve gürültü (çarpı) noktaları; eklenen gürültünün bir kısmı
+yapıların içine düştüğü için küme üyesi olmuştur.}
+\label{fig:kdist}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Deney 1 sonuçları. G.-Kesinlik/Duyarlılık: DBSCAN'in ``gürültü''
+etiketinin, eklediğimiz gürültü noktalarıyla örtüşmesi.}
+\label{tab:types}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{\input{generated/tab_point_types.tex}}
+\end{table}
+
+$k$-mesafe dirseği iki hilal için $\varepsilon$\,=\,\EpsMoons{}, daireler
+için \EpsCircles{} vermiştir (Şekil~\ref{fig:kdist}). Her iki veride de
+iki küme doğru bulunmuştur (Şekil~\ref{fig:kdist}, Tablo~\ref{tab:types}).
+Gürültü etiketinin \emph{kesinliği} yüksektir (hilal \%\NoisePrecMoons{}):
+gürültü dediği noktalar büyük ölçüde gerçekten eklenen noktalardır.
+\emph{Duyarlılığı} ise sınırlıdır (hilal \%\NoiseRecMoons{}, daire
+\%\NoiseRecCircles{}). Bunun nedeni bir hata değil tanımın kendisidir:
+düzgün dağılan gürültünün yoğun bölgelerin $\varepsilon$ yakınına düşen
+kısmı, Denk.~(\ref{eq:border}) gereği sınır nokta olur ve yoğunluk
+ölçütüyle ayırt edilemez. \emph{DBSCAN'in gürültüsü ``seyrek bölgede
+kalan nokta'' demektir, ``kaynağı farklı olan nokta'' değil}. Bu ayrım
+siber güvenlik bölümündeki temel sorunun sentetik karşılığıdır.
+Bulgunun tek bir örneğe bağlı olmadığını görmek için deney, gürültü
+oranı \%2--29 ve \SweepSeeds{} tohumla tekrarlanmıştır: hilal
+verisinde duyarlılık her gürültü düzeyinde \%\SweepRecHigh{}--\SweepRecLow{}
+aralığında kalmış (\%9'da \%\SweepRecNine{}\,$\pm$\,\SweepRecNineSd{}),
+kesinlik ise gürültü arttıkça yükselmiştir (\%9'da \%\SweepPrecNine{},
+\%29'da \%\SweepPrecHigh{}).
+
+
+\textbf{Mesafe tabanlı ve hiyerarşik yöntemlerle karşılaştırma.}
+Aynı iki hilal verisinde ($k$\,=\,2 verilerek) K-Means (ARI\,=\,\AriKmeans{}) ve Ward
+(\AriWard{}) hilalleri dışbükey parçalara böler. Tek bağlantı
+(\AriSingle{}) eğri şekilleri izleyebilir, ancak gürültü noktaları
+hilaller arasında köprü kurar ve tüm veri tek kümede birleşir. DBSCAN
+(\AriDbscan{}) ise MinPts\,$>2$ sayesinde bu köprüleri kabul etmez:
+seyrek noktalar çekirdek olmadığı için $G_\varepsilon$'a girmez.
+
+\subsection{Deney 2: Parametre duyarlılığı}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{fig_sensitivity_moons.pdf}
+\caption{İki hilal verisinde $\varepsilon\in[0.04,0.40]$ ve
+MinPts\,$\in\{3,4,5,8,12,20\}$ ızgarası (114 ayar): küme sayısı,
+gürültü oranı ve gerçek yapıya göre ARI.}
+\label{fig:sens}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{fig_varying_density.pdf}
+\caption{Başarısızlık senaryosu: iki yoğun ve yakın küme ile bir seyrek
+küme. Küçük $\varepsilon$ seyrek kümeyi gürültüye dağıtır, büyük
+$\varepsilon$ yoğun kümeleri birleştirir. HDBSCAN tüm yoğunluk
+seviyelerini birlikte değerlendirerek üçünü ayırır.}
+\label{fig:density}
+\end{figure*}
+
+Şekil~\ref{fig:sens}, parametrelerin küme topolojisine etkisini üç rejimde
+gösterir: \emph{küçük $\varepsilon$}'da hilaller onlarca kümeye
+parçalanır ya da gürültüye düşer; \emph{uygun aralıkta} iki küme ve
+eklenen gürültüye yakın bir gürültü oranı (ARI $\approx$ 0.9) elde
+edilir; \emph{büyük $\varepsilon$}'da hilaller arasındaki boşluk
+köprülenir (ARI\,$\approx$\,0). MinPts büyüdükçe uygun aralık sağa
+kayar: Denk.~(\ref{eq:kde}) gereği aynı eşiği aşmak için daha büyük bir
+komşuluk gerekir.
+
+Şekil~\ref{fig:density}'te $[0.05,1.0]$ aralığındaki hiçbir
+$\varepsilon$ ARI \DensBestAri{}'u geçmemiş, HDBSCAN \DensHdbAri{}
+elde etmiştir: seyrek kümeyi çekirdek yapacak kadar düşük bir $\lambda$
+eşiği (Bölüm~III-C), yoğun kümeler arasındaki boşluğu da yoğun sayar.
+
+\textbf{Sıfırdan gerçekleştirimin doğrulanması.} İki veri seti, 6 MinPts
+ve 10 $\varepsilon$ değeri ile oluşan \AgreeSettings{} ayarın
+\AgreeCore{}'inde çekirdek kümesi, \AgreeNoise{}'inde gürültü kümesi
+scikit-learn ile birebir aynı çıkmıştır; en düşük ARI \AgreeMinAri{}
+olmuştur (Bölüm~III-B, özellik (b)). İndekssiz taramamız KD-ağacı
+kullanan scikit-learn'den $n$\,=\,4000'de yaklaşık \SpeedupMax{} kat
+yavaştır ve süre $n$ ile karesel artar.
+
+\subsection{Deney 3: CICIDS2017 ağ trafiği}
+\textbf{Veri ve temizlik.} MachineLearningCSV dosyalarındaki
+\CicRowsRaw{} akış birleştirilmiş; tekrarlanan kolon atılmış, Inf/NaN
+içeren \CicInf{} satır, fiziksel olarak negatif olamayacak sürelerde
+negatif değer taşıyan \CicNeg{} satır ve birebir yinelenen \CicDup{}
+kayıt çıkarılarak \CicRowsClean{} akış kalmıştır (\%\CicAttackRateClean{}
+saldırı). Kopyalar aileler arasında dengesizdir (PortScan 158.930'dan
+\CicPortScanClean{}'e iner); hacimsel saldırının yoğunluğu kısmen
+tekrardan geldiği için bu tercihin etkisi Deney~3F'de sınanmıştır. Infiltration ailesi (\CicInfiltration{}
+akış) anlamlı bir örneklem kurmaya yetmediği için dışarıda bırakılmış,
+11 Heartbleed akışı DoS ailesine katılmıştır. WebAttack alt türleri
+(Brute Force, XSS, SQL Injection) aile içinde doğal oranlarıyla
+örneklenir. Belgelenmiş etiket hataları~\cite{engelen2021,lanvin2022}
+için düzeltilmiş sürümler bulunsa da ders kapsamında sağlanan özgün
+sürüm kullanılmıştır; bu bir sınırlılıktır.
+
+\textbf{Özellikler ve ölçekleme.} Zaman (akış süresi, IAT
+istatistikleri), hacim (ileri/geri paket ve bayt sayıları), oran
+(bayt/s, paket/s), paket boyutu, TCP bayrakları ve başlangıç pencere
+boyutlarından oluşan $d$\,=\,\CicD{} özellik seçilmiş; kategorik
+hedef port dışarıda bırakılmıştır. Ağır kuyruklu akışlara önce
+$\mathrm{sign}(x)\log(1+|x|)$, sonra aykırı değerlere dayanıklı olduğu
+için önceden seçilen \texttt{RobustScaler} uygulanmıştır.
+
+\textbf{Örneklem ve sızıntı önlemleri.} Ana kurguda $n$\,=\,\CicN{}
+akışlık örneklemler \%95 normal, \%5 saldırı (altı aile eşit payla)
+olarak kurulmuştur. Bu, ``saldırılar seyrektir'' varsayımına en
+elverişli durumdur; veri setinin doğal oranı Deney~3F'de sınanmıştır.
+Etiketler DBSCAN'e, ölçekleyiciye veya $\varepsilon$ seçimine girmez.
+MinPts\,=\,$2d$\,=\,\CicMinPts{}. Bütün sayılar \CicSeeds{} tohumun
+ortalaması\,$\pm$\,standart sapmasıdır; etiketli parametre taraması
+yalnızca tohum 42 içindir.
+
+
+\textbf{$\varepsilon$ seçimi: dirsek kararsız.} 22 boyutta
+$k$-mesafe eğrisi belirgin bir dirsek göstermez. Dirsek kuralı
+tohumdan tohuma değişen bir $\varepsilon$ seçmiş
+(\CicEps{}\,$\pm$\,\CicEpsSd{}); beş tohumun ikisinde akışların
+\%98'inden fazlası tek kümede toplanmıştır; bu, kötü parametre
+göstergesidir~\cite{schubert2017}. Bu nedenle etiketsiz ikinci bir kural
+tanımlanmıştır: $\varepsilon$, $k$-mesafenin \%95 yüzdeliğidir (q95;
+``akışların en fazla \%5'i anomalidir'' varsayımı; Denk.~(\ref{eq:kdist})
+gereği akışların en az \%95'i çekirdek olur). q95 çok daha kararlıdır:
+$\varepsilon$\,=\,\CicEpsQ{}\,$\pm$\,\CicEpsQSd{}, ortalama
+\CicClustersQ{} küme ve \%\CicNoisePctQ{} gürültü.
+
+\begin{table}[t]
+\centering
+\caption{Deney 3A: ``gürültü = saldırı'' ile ikili tespit (pozitif
+sınıf saldırı, saldırı oranı \%5, \CicSeeds{} tohum).}
+\label{tab:cicmain}
+\footnotesize\setlength{\tabcolsep}{2.5pt}
+\cicinput{tab_cic_main.tex}
+\end{table}
+
+\textbf{Deney 3A: ``gürültü = saldırı'' tutmuyor.} İki kuralda da
+gürültü saldırıları yakalamamıştır (Tablo~\ref{tab:cicmain}): q95 ile
+duyarlılık \CicRQ{}\,$\pm$\,\CicRQSd{}, F1 \CicFQ{}\,$\pm$\,\CicFQSd{}.
+Saldırı akışlarının neredeyse tamamı normal trafikle \emph{aynı}
+kümelerdedir: DDoS, BruteForce ve WebAttack akışlarının gürültüye düşen
+payı \%1'in altındadır; en çok gürültüye düşen PortScan'in
+payı bile tohuma göre çok değişkendir
+(\%\QNoisePortScan{}\,$\pm$\,\QNoisePortScanSd{}). Etiketlerle seçilen
+ve bu yüzden gerçekte ulaşılamaz olan en iyi ayarda bile
+(MinPts\,=\,\SensBestMinPts{},
+$\varepsilon$\,=\,\SensBestMult{}$\times$dirsek) F1 \SensBestF{}'te
+kalmıştır.
+
+
+\textbf{Deney 3C: saldırı oranı belirleyicidir.} Hacimsel saldırıların
+sayıları arttıkça gürültü olmaktan çıkıp yoğun bölge oluşturacağı
+hipotezi Şekil~\ref{fig:contam} ile desteklenir: saldırı oranı \%1
+iken DDoS akışlarının \%\ContDDoSOne{}'i (tohumlar arasında
+\%\ContDDoSOneMin{}--\ContDDoSOneMax{}), DoS'un \%\ContDoSOne{}'i ve
+PortScan'in \%\ContPortScanOne{}'i gürültüdür; oran \%5'e çıktığında
+DDoS'ta bu pay \%\ContDDoSFive{}'e iner. \%1'de aile başına yalnızca 33 akış olduğundan
+belirsizlik geniştir. BruteForce, Botnet ve WebAttack hiçbir oranda belirgin biçimde
+gürültüye düşmez; seçilen akış özelliklerinde olağan trafiğe benzerler.
+
+\begin{figure}[t]
+\centering
+\cicfig{fig_cic_contamination}{\columnwidth}
+\caption{Saldırı oranı arttıkça ailelerin gürültüye düşen yüzdesi
+(q95, \CicSeeds{} tohum ortalaması).}
+\label{fig:contam}
+\end{figure}
+
+\textbf{Deney 3D: ölçekleme.} q95 ile log\,+\,StandardScaler F1'i
+(\AblStdF{}) log\,+\,RobustScaler'ın (\AblRobF{}) yaklaşık iki katıdır;
+log dönüşümü olmadan StandardScaler \AblStdNoLogF{} verir,
+RobustScaler'da ise neredeyse tüm akışlar birbirinin komşusu olur ve
+bellek sınırı aşılır. Ölçekleyiciyi bu sonuca göre değiştirmek
+etiketlerle model seçmek olacağından ana hat korunmuştur.
+
+
+\textbf{Deney 3F: gerçekçilik kontrolleri.} Tablo~\ref{tab:real}, ana
+kurguyu iki gerçekçi koşulla karşılaştırır. Veri setinin doğal
+saldırı oranında (\%\NatRate{}) q95 duyarlılığı \NatRQ{}'ye düşer:
+saldırılar daha kalabalık olduğu için daha çok kümeye karışır.
+Kopyalar korunduğunda dirsek kuralı akışların tamamına yakınını tek
+kümede toplar; q95 ile sonuç kopyasız durumdan ayırt edilemez
+(F1 \DupFQ{}). Hiçbir kurguda F1 0.07'yi geçmemiştir.
+
+\begin{table}[t]
+\centering
+\caption{Deney 3F: kopya kayıtların ve saldırı oranının etkisi
+(\CicSeeds{} tohum). ``Eşit'': \%5, aileler eşit; ``doğal'': veri setindeki
+oran. Tek küme: dirsek kuralında en büyük kümenin payı.}
+\label{tab:real}
+\footnotesize\setlength{\tabcolsep}{2pt}
+\cicinput{tab_cic_realism.tex}
+\end{table}
+
+\textbf{Deney 3E: yenilik modu.} ``Gürültü'' ikili bir etikettir;
+ROC-AUC için sürekli bir skor gerekir. Bu nedenle DBSCAN ve ölçekleyici
+yalnızca Pazartesi'nin normal trafiğinden alınan bir örneklemle
+kurulmuş, Salı--Cuma test akışları için skor
+\begin{equation}
+s(x)=\min_{c\in C_{\text{eğitim}}} d(x,c)
+\label{eq:score}
+\end{equation}
+olarak tanımlanmıştır; $s(x)>\varepsilon$ ise $x$, DBSCAN tanımıyla
+gürültüdür. Pazartesi'nin temiz olduğu bilgisi veri setinin
+tasarımından gelen yarı-denetimli bir varsayımdır. Karşılaştırma için
+aynı eğitim kümesinde dört skor hesaplanmıştır: en yakın eğitim noktasına (1-NN)
+ve 43. komşuya uzaklık, LOF~\cite{breunig2000} ve Isolation
+Forest~\cite{liu2008} (Tablo~\ref{tab:nov}; ROC eğrileri kod
+deposundadır). Farklar, her tohumun test
+kümesi içinde 1000 kez yeniden örneklenen eşleştirilmiş bootstrap ile
+\%95 güven aralığında (GA) verilmiştir.
+
+\begin{table}[t]
+\centering
+\caption{Deney 3E: Pazartesi profiline göre anomali skorları (test
+saldırı oranı \%5, \NovSeeds{} tohum).}
+\label{tab:nov}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\IfFileExists{generated/tab_cic_novelty.tex}{\input{generated/tab_cic_novelty.tex}}{}
+\end{table}
+
+DBSCAN skoru ROC-AUC\,=\,\NovAuc{}\,$\pm$\,\NovAucSd{} vermiştir. LOF'tan
+küçük ama anlamlı biçimde iyidir (fark \BootLof{}, GA
+[\BootLofLo{}, \BootLofHi{}]); 43-NN uzaklığından ise ayırt
+edilemez (\BootKd{}, GA [\BootKdLo{}, \BootKdHi{}]). Eğitim
+akışlarının \%\NovCore{}'ü çekirdek olduğundan, en yakın çekirdeğe
+uzaklık pratikte bir $k$-NN uzaklığıdır. Isolation Forest daha
+yüksek ROC-AUC verir (\BootIf{}, GA [\BootIfLo{}, \BootIfHi{}]). Taban
+oran 0.05 iken bütün yöntemlerin PR-AUC değerleri 0.17--0.27 aralığında
+kalır. DBSCAN'in buradaki özgün katkısı sıralama değil, etiketsiz
+seçilen $\varepsilon$'un verdiği yorumlanabilir eşiktir: bu eşikte tespit
+oranı \NovR{}, yanlış alarm oranı \NovFPR{}, kesinlik \NovP{}'dir. Aile
+bazında DDoS \%\NovDetDDoS{}, PortScan \%\NovDetPortScan{}, DoS
+\%\NovDetDoS{}, BruteForce \%\NovDetBruteForce{}, Botnet
+\%\NovDetBotnet{}, WebAttack \%\NovDetWebAttack{} yakalanmıştır.
+Deney~3A'da kümelerde kaybolan hacimsel saldırılar temiz bir profile
+göre uzak kalır: belirleyici olan, profilin \emph{hangi veriden}
+kurulduğudur. Sıfırdan yazılan kod, \ScratchN{} akışlık bir alt örneklemde scikit-learn ile
+\ScratchAgree{} çekirdek ve gürültü kümelerini üretmiştir.
+
+
+% ======================================================================
+\section{Tartışma, Çıkarımlar ve Sınırlar}
+% ======================================================================
+\textbf{Kütüphanelerin örtük tercihleri.} scikit-learn'deki
+\texttt{min\_samples} noktanın kendisini sayar (Denk.~(\ref{eq:neigh})
+ile aynı) ve tüm $\varepsilon$-komşuluklarını bellekte tutar; bellek
+$O(n+\sum_i|N_\varepsilon(x_i)|)$ olduğundan büyük $\varepsilon$'da
+karesel büyür (Deney~3D'deki atlanan ayar).
+
+\textbf{Hesaplama ve boyut laneti.} En kötü durumda $O(n^2)$
+süre~\cite{gan2015} milyonlarca akışa doğrudan uygulamayı engeller;
+bu yüzden örneklem kullanılmıştır. Yüksek boyutta $k$-mesafe eğrisinin
+dirseksiz kalması ve dirsek kuralının tohuma göre değişmesi, $\varepsilon$ seçiminin
+bu ölçekte en zayıf halka olduğunu göstermiştir.
+
+\textbf{Gürültü saldırı değildir.} Gürültü ``seyrek'' demektir
+(Deney~1); hacimsel saldırılar yalnızca çok azken gürültüdür (Deney~3).
+Kümeleme tabanlı tespitin
+``saldırılar seyrektir'' varsayımı~\cite{eskin2002,chandola2009}
+saldırı oranına bağlı olarak bozulur; bu sonuç doğal saldırı oranında,
+kopyalar korunduğunda ve \CicSeeds{} tohumda aynı kalmıştır. Yoğunluk
+ölçütü temiz bir normal trafikten kurulduğunda (3E) çok daha
+yararlıdır; ancak bu yarar DBSCAN'e özgü değildir: aynı sıralamayı
+$k$-NN uzaklığı verir, Isolation Forest daha iyisini verir. WebAttack ve
+Botnet gibi olağan trafiğe benzeyen saldırılar bu akış özellikleriyle
+ayırt edilememiştir.
+
+\textbf{Veri seti sınırları.} CICIDS2017'nin akış üretimi ve
+etiketlemesinde belgelenmiş hatalar~\cite{engelen2021,lanvin2022}
+mutlak metrik değerlerini etkileyebilir; bu çalışma özgün
+MachineLearningCSV sürümünü kullanmıştır. Sonuçlar 20.000 akışlık
+örneklemlere (temiz verinin yaklaşık \%1'i) dayanır; yöntem tam veri
+ölçeğinde çalıştırılmamıştır. Başka ağlara genelleme
+doğrulanmamıştır~\cite{sommer2010,arp2022}.
+
+\textbf{Güncel rol.} Ağ güvenliğinde DBSCAN'in en uygun rolü, tek
+başına bir dedektörden çok, analistin incelemesi gereken akış gruplarını
+öne çıkaran bir keşif aracıdır; parametre duyarlılığı için
+HDBSCAN~\cite{campello2013}, ölçek için yaklaşık
+DBSCAN~\cite{gan2015} doğal sonraki adımlardır.
+
+% ======================================================================
+\begin{thebibliography}{99}
+\footnotesize\setlength{\itemsep}{0pt plus 0.3pt}
+\bibitem{ester1996}
+M. Ester, H.-P. Kriegel, J. Sander, and X. Xu, ``A density-based
+algorithm for discovering clusters in large spatial databases with
+noise,'' in \emph{Proc. 2nd Int. Conf. Knowledge Discovery and Data
+Mining (KDD-96)}, Portland, OR, USA: AAAI Press, 1996, pp. 226--231.
+
+\bibitem{sander1998}
+J. Sander, M. Ester, H.-P. Kriegel, and X. Xu, ``Density-based
+clustering in spatial databases: The algorithm GDBSCAN and its
+applications,'' \emph{Data Min. Knowl. Discov.}, vol. 2, no. 2,
+pp. 169--194, 1998, doi: 10.1023/A:1009745219419.
+
+\bibitem{ankerst1999}
+M. Ankerst, M. M. Breunig, H.-P. Kriegel, and J. Sander, ``OPTICS:
+Ordering points to identify the clustering structure,'' in \emph{Proc.
+ACM SIGMOD Int. Conf. Management of Data}, 1999, pp. 49--60,
+doi: 10.1145/304182.304187.
+
+\bibitem{breunig2000}
+M. M. Breunig, H.-P. Kriegel, R. T. Ng, and J. Sander, ``LOF:
+Identifying density-based local outliers,'' in \emph{Proc. ACM SIGMOD
+Int. Conf. Management of Data}, 2000, pp. 93--104,
+doi: 10.1145/342009.335388.
+
+\bibitem{eskin2002}
+E. Eskin, A. Arnold, M. Prerau, L. Portnoy, and S. Stolfo, ``A geometric
+framework for unsupervised anomaly detection,'' in \emph{Applications of
+Data Mining in Computer Security}. Boston, MA, USA: Springer, 2002,
+pp. 77--101, doi: 10.1007/978-1-4615-0953-0\_4.
+
+\bibitem{chandola2009}
+V. Chandola, A. Banerjee, and V. Kumar, ``Anomaly detection: A survey,''
+\emph{ACM Comput. Surv.}, vol. 41, no. 3, Art. 15, 2009,
+doi: 10.1145/1541880.1541882.
+
+\bibitem{sommer2010}
+R. Sommer and V. Paxson, ``Outside the closed world: On using machine
+learning for network intrusion detection,'' in \emph{Proc. IEEE Symp.
+Security and Privacy}, 2010, pp. 305--316, doi: 10.1109/SP.2010.25.
+
+\bibitem{pedregosa2011}
+F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in
+Python,'' \emph{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+
+\bibitem{campello2013}
+R. J. G. B. Campello, D. Moulavi, and J. Sander, ``Density-based
+clustering based on hierarchical density estimates,'' in \emph{Proc.
+PAKDD}, LNAI 7819, 2013, pp. 160--172,
+doi: 10.1007/978-3-642-37456-2\_14.
+
+\bibitem{gan2015}
+J. Gan and Y. Tao, ``DBSCAN revisited: Mis-claim, un-fixability, and
+approximation,'' in \emph{Proc. ACM SIGMOD Int. Conf. Management of
+Data}, 2015, doi: 10.1145/2723372.2737792.
+
+\bibitem{schubert2017}
+E. Schubert, J. Sander, M. Ester, H.-P. Kriegel, and X. Xu, ``DBSCAN
+revisited, revisited: Why and how you should (still) use DBSCAN,''
+\emph{ACM Trans. Database Syst.}, vol. 42, no. 3, Art. 19, 2017,
+doi: 10.1145/3068335.
+
+\bibitem{sharafaldin2018}
+I. Sharafaldin, A. H. Lashkari, and A. A. Ghorbani, ``Toward generating
+a new intrusion detection dataset and intrusion traffic
+characterization,'' in \emph{Proc. 4th Int. Conf. Information Systems
+Security and Privacy (ICISSP)}, 2018, pp. 108--116,
+doi: 10.5220/0006639801080116.
+
+\bibitem{engelen2021}
+G. Engelen, V. Rimmer, and W. Joosen, ``Troubleshooting an intrusion
+detection dataset: The CICIDS2017 case study,'' in \emph{Proc. IEEE
+Security and Privacy Workshops (SPW)}, 2021, pp. 7--12,
+doi: 10.1109/SPW53761.2021.00009.
+
+\bibitem{arp2022}
+D. Arp \emph{et al.}, ``Dos and don'ts of machine learning in computer
+security,'' in \emph{Proc. 31st USENIX Security Symp.}, 2022.
+
+\bibitem{lanvin2022}
+M. Lanvin, P.-F. Gimenez, Y. Han, F. Majorczyk, L. Mé, and E. Totel,
+``Errors in the CICIDS2017 dataset and the significant differences in
+detection performances it makes,'' in \emph{Proc. CRiSIS 2022}, LNCS
+13857, 2023, pp. 18--33, doi: 10.1007/978-3-031-31108-6\_2.
+\bibitem{liu2008}
+F. T. Liu, K. M. Ting, and Z.-H. Zhou, ``Isolation forest,'' in
+\emph{Proc. 8th IEEE Int. Conf. Data Mining (ICDM)}, 2008,
+pp. 413--422, doi: 10.1109/ICDM.2008.17.
+
+\bibitem{najafimehr2022}
+M. Najafimehr, S. Zarifzadeh, and S. Mostafavi, ``A hybrid machine
+learning approach for detecting unprecedented DDoS attacks,''
+\emph{J. Supercomput.}, vol. 78, no. 6, pp. 8106--8136, 2022,
+doi: 10.1007/s11227-021-04253-x.
+
+\bibitem{kaliyaperumal2024}
+P. Kaliyaperumal, S. Periyasamy, M. Thirumalaisamy, B. Balusamy, and
+F. Benedetto, ``A novel hybrid unsupervised learning approach for
+enhanced cybersecurity in the IoT,'' \emph{Future Internet}, vol. 16,
+no. 7, Art. 253, 2024, doi: 10.3390/fi16070253.
+
+\end{thebibliography}
+
+\end{document}

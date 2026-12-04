@@ -1,0 +1,7 @@
+cluster,size,majority,purity
+0,16954,Benign,0.9656
+1,2174,Benign,0.9048
+3,283,DoS,0.4735
+2,65,Benign,1.0
+4,61,Benign,1.0
+5,38,Benign,1.0
