@@ -17,7 +17,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Python 3.10 veya üstü gerekir. Deneyler scikit-learn 1.9, NumPy 2.5 ve pandas 3.0 ile çalıştırılmıştır.
+Deneyler Python 3.13, scikit-learn 1.9.1, NumPy 2.5.3 ve pandas 3.0.5 ile çalıştırılmıştır; `requirements.txt` bu sürümleri sabitler.
 
 ## Veri seti (CICIDS2017)
 
@@ -53,13 +53,13 @@ python -m src.network_anomaly_detection        # Deney 3 (CICIDS2017)
 python -m src.network_anomaly_detection --tex-only   # yalnızca kayıtlı sonuçlardan LaTeX tablo/makrolarını üret
 ```
 
-Canlı demo için: `notebooks/demo.ipynb`. Sunum görselleri: `python -m src.presentation_figures`.
+Canlı demo için: `notebooks/demo.ipynb`. Sunum ve savunma hazırlığı için: `docs/CALISMA_REHBERI.md` ve slayt slayt konuşma metni `docs/SUNUM_METNI.md`. Sunum görselleri: `python -m src.presentation_figures`.
 
 ## Klasör yapısı
 
 ```
 src/
-  dbscan_from_scratch.py       DBSCAN (Denk. 1–9), k-mesafe, dirsek
+  dbscan_from_scratch.py       DBSCAN (Denk. 1–10), k-mesafe, dirsek, yoğunluk
   synthetic_experiments.py     Deney 1–2: hilal/daire, bölge sorgusu, duyarlılık, gürültü oranı taraması
   data_preprocessing.py        CICIDS2017 yükleme, temizlik, log + ölçekleme
   network_anomaly_detection.py Deney 3A–3F: gürültü = saldırı, duyarlılık, saldırı oranı,
@@ -84,6 +84,7 @@ report/generated/              Koddan otomatik üretilen tablo ve sayılar
 | Denk. (2) ε-komşuluğu, region query | `DBSCANScratch._region_query` |
 | Denk. (3)–(5) çekirdek, sınır, gürültü | `fit`, `_expand_cluster`, `_classify_points` |
 | Denk. (6) ε-grafı ve BFS genişlemesi | `_expand_cluster` |
+| Denk. (7) yoğunluk eşiği | `density_estimate`, `density_threshold` (test: `tests/test_density_equation.py`) |
 | Denk. (8) k-mesafe | `k_distances` |
 | Denk. (9) dirsek | `elbow_point` |
 | Denk. (10) yenilik skoru | `network_anomaly_detection.exp_novelty` |
@@ -97,7 +98,7 @@ report/generated/              Koddan otomatik üretilen tablo ve sayılar
 - Bilinen sınırlılık: CICIDS2017'nin özgün MachineLearningCSV sürümü kullanılmıştır; Engelen vd. (2021) ve Lanvin vd. (2023) etiket hatalarını belgelemiş ve düzeltilmiş sürümler yayımlamıştır.
 - Hedef port, kategorik olduğu için mesafeye katılmaz.
 - ε iki etiketsiz kuralla seçilir: log ölçekte k-mesafe dirseği ve k-mesafenin %95 yüzdeliği ("en fazla %5 anomali" ön varsayımı). CICIDS2017'de dirsek kuralı tohuma göre kararsız olduğu (5 tohumun 2'sinde tek dev küme) için ikinci kural ayrıca raporlanır.
-- Tam CICIDS2017 deneyi 2 çekirdekte yaklaşık 9 dakika sürer (8 GB RAM yeterlidir).
+- Tam CICIDS2017 deneyi 2 çekirdekli, 7 GB RAM'li bir ortamda yaklaşık 9 dakikada tamamlandı; daha az bellekte işlem sonlanabilir. Zamanlamalar (`tab_timing`) makineye bağlıdır, sayısal sonuçlar değildir.
 - scikit-learn DBSCAN tüm komşulukları bellekte tutar. Belleği aşacak ε ayarları çalıştırılmaz ve sonuç dosyasında "atlandı (bellek)" olarak işaretlenir.
 
 ## Lisans ve atıf

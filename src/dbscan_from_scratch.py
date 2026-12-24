@@ -5,27 +5,29 @@ Kaynak: Ester, Kriegel, Sander, Xu (1996), "A Density-Based Algorithm for
 Discovering Clusters in Large Spatial Databases with Noise", KDD-96.
 
 Bu dosyada hazir DBSCAN sinifi KULLANILMAZ. Yalnizca NumPy kullanilir.
-Denklem numaralari (Denk. 1, 2, ...) raporun III. bolumu ile eslesir:
+Denklem numaralari (Denk. (1), (2), ...) raporun III. bolumundeki
+numaralarla birebir aynidir:
 
-    (1) Mesafe:          d_p(x, y) = (sum_j |x_j - y_j|^p)^(1/p)
-    (2) eps-komsulugu:   N_eps(p) = { q in D : d(p, q) <= eps }
-    (3) Cekirdek nokta:  |N_eps(p)| >= MinPts      (p'nin kendisi dahil)
-    (4) Dogrudan yogunluk-erisilebilirlik:
-                         q in N_eps(p)  VE  p cekirdek
-    (5) Yogunluk-erisilebilirlik: (4)'un zincirleme (gecisli) kapanisi
-    (6) Yogunluk-baglantililik: p ve q, ortak bir o noktasindan erisilebilir
-    (7) Sinir nokta:     cekirdek degil ama bir cekirdegin eps-komsulugunda
-    (8) Gurultu:         hicbir kumeye ait degil
-    (9) k-mesafe:        k-dist(p) = p'nin k. en yakin komsusuna uzakligi
+    (1)  Mesafe:            d_p(x, y) = (sum_j |x_j - y_j|^p)^(1/p)
+    (2)  eps-komsulugu:     N_eps(p) = { q in D : d(p, q) <= eps }
+    (3)  Cekirdek:          |N_eps(p)| >= MinPts        (p dahil)
+    (4)  Sinir:             p not in C, exists c in C: p in N_eps(c)
+    (5)  Gurultu:           p not in C, not exists c in C: p in N_eps(c)
+    (6)  Cekirdek grafi:    G_eps = (C, E), E = { (p,q) in C^2 : d <= eps }
+    (7)  Yogunluk kestirimi: f_hat = |N_eps| / (n V_d eps^d), esik lambda
+    (8)  k-mesafe:          p in C  <=>  k-dist(p) <= eps,  k = MinPts - 1
+    (9)  Dirsek:            i* = argmax (x~_i - y~_i) / sqrt(2)
+    (10) Yenilik skoru:     s(x) = min_{c in C} d(x, c)
 """
 
+import math
 from collections import deque
 
 import numpy as np
 
 # Etiket sabitleri
-NOISE = -1          # Gurultu (Denk. 8)
-UNCLASSIFIED = -2   # Henuz ziyaret edilmemis
+NOISE = -1  # Gurultu (Denk. 8)
+UNCLASSIFIED = -2  # Henuz ziyaret edilmemis
 
 # Nokta tipi sabitleri (gorsellestirme icin)
 CORE, BORDER, NOISE_TYPE = 0, 1, 2
@@ -49,10 +51,10 @@ def minkowski_distances(X, point, p=2.0):
     -----
     ndarray, sekil (n,) : her noktaya uzaklik.
     """
-    diff = np.abs(X - point)                 # (n, d) - broadcasting
+    diff = np.abs(X - point)  # (n, d) - broadcasting
     if np.isinf(p):
-        return diff.max(axis=1)              # Chebyshev: en buyuk fark
-    return (diff ** p).sum(axis=1) ** (1.0 / p)
+        return diff.max(axis=1)  # Chebyshev: en buyuk fark
+    return (diff**p).sum(axis=1) ** (1.0 / p)
 
 
 class DBSCANScratch:
@@ -96,6 +98,8 @@ class DBSCANScratch:
     def _region_query(self, X, idx):
         """N_eps(x_idx) kumesini dondurur (noktanin kendisi dahil).
 
+        Denk. (2).
+
         Maliyet: O(n * d) - indeks yapisi (KD-tree vb.) kullanilmadigi
         icin her sorgu tum veriyi tarar. Toplam maliyet bu yuzden O(n^2).
         """
@@ -119,7 +123,7 @@ class DBSCANScratch:
         Fikir: Etiketsiz her nokta icin region query yapilir.
           * |N_eps| < MinPts  -> simdilik GURULTU (sonradan sinira donebilir)
           * |N_eps| >= MinPts -> CEKIRDEK: yeni kume acilir ve kume,
-            yogunluk-erisilebilir (Denk. 5) tum noktalara genisletilir.
+            yogunluk-erisilebilir tum noktalara genisletilir (Denk. (3), (6)).
         """
         X = np.asarray(X, dtype=float)
         n = X.shape[0]
@@ -152,8 +156,8 @@ class DBSCANScratch:
 
         Bu, cekirdek noktalarin olusturdugu eps-grafinda bir genislik-once
         arama (BFS) islemidir. Kuyruga yalnizca cekirdek noktalarin
-        komsulari eklenir; boylece Denk. (4)'teki "dogrudan erisilebilirlik"
-        zincirleme uygulanir ve Denk. (5) elde edilir.
+        komsulari eklenir; boylece cekirdek grafinin baglı bilesenleri
+        (Denk. (6)) elde edilir. Sinir noktalar Denk. (4) ile eklenir.
         """
         self.labels_[seed_idx] = cluster_id
         self.core_mask_[seed_idx] = True
@@ -189,7 +193,10 @@ class DBSCANScratch:
                 self._log("border", q, cluster_id)
 
     def _classify_points(self):
-        """Her noktayi CORE / BORDER / NOISE_TYPE olarak isaretler."""
+        """Her noktayi CORE / BORDER / NOISE_TYPE olarak isaretler.
+
+        Denk. (3), (4) ve (5).
+        """
         types = np.full(self.labels_.shape, BORDER, dtype=int)
         types[self.core_mask_] = CORE
         types[self.labels_ == NOISE] = NOISE_TYPE
@@ -213,6 +220,7 @@ def k_distances(X, k, p=2.0):
     nokta gerekir; yani kendisi haric (MinPts - 1) komsu. Bu yuzden
     eps secimi icin k = MinPts - 1 kullanilir:
         p cekirdektir  <=>  k-dist(p) <= eps.
+    Denk. (8).
     Maliyet: O(n^2 * d) zaman, O(n) ek bellek (satir satir hesap).
     """
     X = np.asarray(X, dtype=float)
@@ -229,7 +237,7 @@ def k_distances(X, k, p=2.0):
 
 
 def elbow_point(sorted_values):
-    """Artan sirali bir egride dirsek noktasini bulur.
+    """Artan sirali bir egride dirsek noktasini bulur (Denk. (9)).
 
     Yontem: Egrinin ilk ve son noktasini birlestiren dogruya en uzak
     nokta (Kneedle yaklasiminin geometrik ozu). Eksenler [0, 1]'e
@@ -245,3 +253,27 @@ def elbow_point(sorted_values):
     dist = (x - y_n) / np.sqrt(2.0)
     idx = int(np.argmax(dist))
     return idx, y[idx]
+
+
+# ----------------------------------------------------------------------
+# Denk. (7): yogunluk kestirimi ve esik (raporun III. bolumu)
+def ball_volume(d):
+    """d boyutlu birim kurenin hacmi: V_d = pi^(d/2) / Gamma(d/2 + 1)."""
+    return math.pi ** (d / 2) / math.gamma(d / 2 + 1)
+
+
+def density_estimate(n_neighbors, n, d, eps):
+    """Denk. (7): f_hat(x) = |N_eps(x)| / (n V_d eps^d).
+
+    n_neighbors bir sayi ya da numpy dizisi olabilir.
+    """
+    return n_neighbors / (n * ball_volume(d) * eps**d)
+
+
+def density_threshold(n, d, eps, min_pts):
+    """Denk. (7): lambda = MinPts / (n V_d eps^d).
+
+    Denklem geregi f_hat(x) >= lambda, |N_eps(x)| >= MinPts ile
+    ayni kosuldur (cekirdek tanimi, Denk. (3)).
+    """
+    return min_pts / (n * ball_volume(d) * eps**d)

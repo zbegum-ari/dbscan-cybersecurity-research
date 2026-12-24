@@ -81,7 +81,7 @@ Zeynep Begüm ARI (Y265052008)}
 \IEEEauthorblockA{Bilişim Sistemleri Mühendisliği, Sakarya Üniversitesi,
 Sakarya, Türkiye\\
 ISE 521 -- Yapay Zekâda Öğrenme Yöntemleri, Konu 09\\
-Kod deposu: \todo{GitHub adresi eklenecek}}}
+Kod deposu: \url{https://github.com/zbegum-ari/dbscan-cybersecurity-research}}}
 
 \maketitle
 
@@ -106,8 +106,8 @@ akışları \%1 saldırı oranında çoğunlukla gürültüyken \%5'te kendi
 yoğun bölgelerini oluşturmuş, veri setinin doğal oranında ve kopya
 kayıtlar korunduğunda da sonuç değişmemiştir. Pazartesi'nin normal
 trafiğinden kurulan profile uzaklık ROC-AUC\,=\,\NovAuc{} vermiş ve
-DDoS ile PortScan akışlarının \%90'ını yakalamıştır; ancak bu skor
-basit bir $k$-NN uzaklığından ayırt edilemez, Isolation Forest ise
+DDoS ile PortScan akışlarının \%90'ın üzerini yakalamıştır; bu skor
+en yakın 43 komşuya uzaklıktan ayırt edilemez, Isolation Forest ise
 daha iyidir.
 \end{abstract}
 
@@ -344,8 +344,8 @@ hızlandırır, ancak en kötü durum $O(n^2)$ olarak kalır~\cite{gan2015}.
 Tüm deneyler Python~3, NumPy ve scikit-learn~1.9 ile, sabit tohum
 (\texttt{seed}\,=\,42) kullanılarak yapılmıştır; tek komut
 (\texttt{python run\_all.py}) bütün şekil ve tabloları yeniden üretir.
-Sentetik deneylerde 500 noktalık iki hilal (\texttt{noise}\,=\,0.06) ve
-iç içe daire (\texttt{factor}\,=\,0.5) verilerine, veri sınırlarının 0.2
+Sentetik deneylerde 500 noktalık iki hilal (\texttt{noise}\,=\,0,06) ve
+iç içe daire (\texttt{factor}\,=\,0,5) verilerine, veri sınırlarının 0,2
 dışına taşan bir kutudan 50 düzgün gürültü noktası (\%9.1) eklenmiştir.
 $d=2$ olduğundan MinPts\,=\,$2d$\,=\,4~\cite{sander1998} alınmış,
 $\varepsilon$ Denk.~(\ref{eq:elbow}) ile seçilmiştir.
@@ -353,9 +353,9 @@ $\varepsilon$ Denk.~(\ref{eq:elbow}) ile seçilmiştir.
 \subsection{Deney 1: Bölge sorgusu ve nokta tipleri}
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{fig_region_query_steps.pdf}
+\includegraphics[width=0.74\textwidth]{fig_region_query_steps.pdf}
 \caption{Bölge sorgusu sürecinin sıfırdan yazılan koddan kaydedilen
-olaylarla adım adım izlenmesi ($\varepsilon$\,=\,0.25, MinPts\,=\,4).
+olaylarla adım adım izlenmesi ($\varepsilon$\,=\,0,25, MinPts\,=\,4).
 Mavi daire son sorgunun $\varepsilon$-komşuluğudur. (a) İlk sorgu yeni
 bir küme açar. (b) Küme yalnızca çekirdeklerin komşuları üzerinden
 genişler. (c) Daha önce gürültü işaretlenen bir nokta, bir çekirdeğin
@@ -423,8 +423,8 @@ seyrek noktalar çekirdek olmadığı için $G_\varepsilon$'a girmez.
 \subsection{Deney 2: Parametre duyarlılığı}
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.86\textwidth]{fig_sensitivity_moons.pdf}
-\caption{İki hilal verisinde $\varepsilon\in[0.04,0.40]$ ve
+\includegraphics[width=0.70\textwidth]{fig_sensitivity_moons.pdf}
+\caption{İki hilal verisinde $\varepsilon\in[0,04;0,40]$ ve
 MinPts\,$\in\{3,4,5,8,12,20\}$ ızgarası (114 ayar): küme sayısı,
 gürültü oranı ve gerçek yapıya göre ARI.}
 \label{fig:sens}
@@ -432,7 +432,7 @@ gürültü oranı ve gerçek yapıya göre ARI.}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.86\textwidth]{fig_varying_density.pdf}
+\includegraphics[width=0.70\textwidth]{fig_varying_density.pdf}
 \caption{Başarısızlık senaryosu: iki yoğun ve yakın küme ile bir seyrek
 küme. Küçük $\varepsilon$ seyrek kümeyi gürültüye dağıtır, büyük
 $\varepsilon$ yoğun kümeleri birleştirir. HDBSCAN tüm yoğunluk
@@ -443,7 +443,7 @@ seviyelerini birlikte değerlendirerek üçünü ayırır.}
 Şekil~\ref{fig:sens}, parametrelerin küme topolojisine etkisini üç rejimde
 gösterir: \emph{küçük $\varepsilon$}'da hilaller onlarca kümeye
 parçalanır ya da gürültüye düşer; \emph{uygun aralıkta} iki küme ve
-eklenen gürültüye yakın bir gürültü oranı (ARI $\approx$ 0.9) elde
+eklenen gürültüye yakın bir gürültü oranı (ARI $\approx$ 0,9) elde
 edilir; \emph{büyük $\varepsilon$}'da hilaller arasındaki boşluk
 köprülenir (ARI\,$\approx$\,0). MinPts büyüdükçe uygun aralık sağa
 kayar: Denk.~(\ref{eq:kde}) gereği aynı eşiği aşmak için daha büyük bir
@@ -476,7 +476,10 @@ akış) anlamlı bir örneklem kurmaya yetmediği için dışarıda bırakılmı
 (Brute Force, XSS, SQL Injection) aile içinde doğal oranlarıyla
 örneklenir. Belgelenmiş etiket hataları~\cite{engelen2021,lanvin2022}
 için düzeltilmiş sürümler bulunsa da ders kapsamında sağlanan özgün
-sürüm kullanılmıştır; bu bir sınırlılıktır.
+sürüm kullanılmıştır; bu bir sınırlılıktır. Deneyler bellek sınırı nedeniyle
+20.000 akışlık örneklemlerle yürütülmüştür; Infiltration (36 akış) eşit aile
+payını (~167 akış) karşılamadığından dışarıda bırakılmış, Heartbleed ise tek
+yönlü istek örüntüsü nedeniyle DoS ailesine katılmıştır (taksonomi kararı).
 
 \textbf{Özellikler ve ölçekleme.} Zaman (akış süresi, IAT
 istatistikleri), hacim (ileri/geri paket ve bayt sayıları), oran
@@ -553,8 +556,13 @@ gürültüye düşmez; seçilen akış özelliklerinde olağan trafiğe benzerle
 (\AblStdF{}) log\,+\,RobustScaler'ın (\AblRobF{}) yaklaşık iki katıdır;
 log dönüşümü olmadan StandardScaler \AblStdNoLogF{} verir,
 RobustScaler'da ise neredeyse tüm akışlar birbirinin komşusu olur ve
-bellek sınırı aşılır. Ölçekleyiciyi bu sonuca göre değiştirmek
-etiketlerle model seçmek olacağından ana hat korunmuştur.
+bellek sınırı aşılır. Bunun olası nedeni ağır kuyruklu ve çoğu
+sıfır olan akış özellikleridir: çeyrekler arası açıklık (IQR) bazı
+özelliklerde çok küçük kaldığında RobustScaler uç değerleri çok uzağa
+iter ve yoğunluk yapısını bozabilir; bu bir hipotezdir, özellik bazında
+IQR raporlanmamıştır. Ölçekleyiciyi F1'e göre değiştirmek etiketlerle
+model seçmek olacağından ana hat korunmuş, StandardScaler duyarlılık
+analizi olarak verilmiştir; 
 
 
 \textbf{Deney 3F: gerçekçilik kontrolleri.} Tablo~\ref{tab:real}, ana
@@ -563,7 +571,7 @@ saldırı oranında (\%\NatRate{}) q95 duyarlılığı \NatRQ{}'ye düşer:
 saldırılar daha kalabalık olduğu için daha çok kümeye karışır.
 Kopyalar korunduğunda dirsek kuralı akışların tamamına yakınını tek
 kümede toplar; q95 ile sonuç kopyasız durumdan ayırt edilemez
-(F1 \DupFQ{}). Hiçbir kurguda F1 0.07'yi geçmemiştir.
+(F1 \DupFQ{}).
 
 \begin{table}[t]
 \centering
@@ -604,18 +612,20 @@ saldırı oranı \%5, \NovSeeds{} tohum).}
 
 DBSCAN skoru ROC-AUC\,=\,\NovAuc{}\,$\pm$\,\NovAucSd{} vermiştir. LOF'tan
 küçük ama anlamlı biçimde iyidir (fark \BootLof{}, GA
-[\BootLofLo{}, \BootLofHi{}]); 43-NN uzaklığından ise ayırt
-edilemez (\BootKd{}, GA [\BootKdLo{}, \BootKdHi{}]). Eğitim
+[\BootLofLo{}, \BootLofHi{}]); en yakın tek komşuya (1-NN)
+uzaklığa göre de biraz daha iyidir (\BootKnn{}, GA [\BootKnnLo{}, \BootKnnHi{}]); 43-NN
+uzaklığından ise ayırt edilemez (\BootKd{}, GA [\BootKdLo{}, \BootKdHi{}]). Eğitim
 akışlarının \%\NovCore{}'ü çekirdek olduğundan, en yakın çekirdeğe
 uzaklık pratikte bir $k$-NN uzaklığıdır. Isolation Forest daha
 yüksek ROC-AUC verir (\BootIf{}, GA [\BootIfLo{}, \BootIfHi{}]). Taban
-oran 0.05 iken bütün yöntemlerin PR-AUC değerleri 0.17--0.27 aralığında
-kalır. DBSCAN'in buradaki özgün katkısı sıralama değil, etiketsiz
+oran 0,05 iken bütün yöntemlerin PR-AUC değerleri 0,17--0,27 aralığında
+kalır. DBSCAN genel sıralamada (ROC-AUC) önde olsa da en şüpheli ilk
+akışlarda 1-NN daha temizdir (PR-AUC \NovKnnPrAuc{}'ye karşı \NovPrAuc{}).
+Yanlış alarm oranı \NovFPR{} iken taban oran \%0,1'e indiğinde kesinlik
+yaklaşık \%0,7'ye düşer; yöntem bu nedenle bir önceliklendirme aracı olarak
+düşünülmelidir. DBSCAN'in buradaki özgün katkısı sıralama değil, etiketsiz
 seçilen $\varepsilon$'un verdiği yorumlanabilir eşiktir: bu eşikte tespit
-oranı \NovR{}, yanlış alarm oranı \NovFPR{}, kesinlik \NovP{}'dir. Aile
-bazında DDoS \%\NovDetDDoS{}, PortScan \%\NovDetPortScan{}, DoS
-\%\NovDetDoS{}, BruteForce \%\NovDetBruteForce{}, Botnet
-\%\NovDetBotnet{}, WebAttack \%\NovDetWebAttack{} yakalanmıştır.
+oranı \NovR{}, yanlış alarm oranı \NovFPR{}, kesinlik \NovP{}'dir. Aile bazındaki tespit oranları rehberde verilmiştir.
 Deney~3A'da kümelerde kaybolan hacimsel saldırılar temiz bir profile
 göre uzak kalır: belirleyici olan, profilin \emph{hangi veriden}
 kurulduğudur. Sıfırdan yazılan kod, \ScratchN{} akışlık bir alt örneklemde scikit-learn ile
@@ -626,42 +636,44 @@ kurulduğudur. Sıfırdan yazılan kod, \ScratchN{} akışlık bir alt örneklem
 \section{Tartışma, Çıkarımlar ve Sınırlar}
 % ======================================================================
 \textbf{Kütüphanelerin örtük tercihleri.} scikit-learn'deki
-\texttt{min\_samples} noktanın kendisini sayar (Denk.~(\ref{eq:neigh})
-ile aynı) ve tüm $\varepsilon$-komşuluklarını bellekte tutar; bellek
-$O(n+\sum_i|N_\varepsilon(x_i)|)$ olduğundan büyük $\varepsilon$'da
-karesel büyür (Deney~3D'deki atlanan ayar).
+\texttt{min\_samples} noktanın kendisini sayar (Denk.~(\ref{eq:neigh}))
+ve komşulukları bellekte tutar; büyük $\varepsilon$'da bellek karesel
+büyür (Deney~3D).
 
 \textbf{Hesaplama ve boyut laneti.} En kötü durumda $O(n^2)$
 süre~\cite{gan2015} milyonlarca akışa doğrudan uygulamayı engeller;
-bu yüzden örneklem kullanılmıştır. Yüksek boyutta $k$-mesafe eğrisinin
-dirseksiz kalması ve dirsek kuralının tohuma göre değişmesi, $\varepsilon$ seçiminin
-bu ölçekte en zayıf halka olduğunu göstermiştir.
+bu yüzden örneklem kullanılmıştır. Dirsek kuralının tohuma göre
+değişmesi, $\varepsilon$ seçiminin en zayıf halka olduğunu göstermiştir.
 
 \textbf{Gürültü saldırı değildir.} Gürültü ``seyrek'' demektir
 (Deney~1); hacimsel saldırılar yalnızca çok azken gürültüdür (Deney~3).
 Kümeleme tabanlı tespitin
 ``saldırılar seyrektir'' varsayımı~\cite{eskin2002,chandola2009}
 saldırı oranına bağlı olarak bozulur; bu sonuç doğal saldırı oranında,
-kopyalar korunduğunda ve \CicSeeds{} tohumda aynı kalmıştır. Yoğunluk
-ölçütü temiz bir normal trafikten kurulduğunda (3E) çok daha
-yararlıdır; ancak bu yarar DBSCAN'e özgü değildir: aynı sıralamayı
-$k$-NN uzaklığı verir, Isolation Forest daha iyisini verir. WebAttack ve
+kopyalar korunduğunda ve \CicSeeds{} tohumda aynı kalmıştır. Temiz normal
+trafik üzerinde yoğunluk ölçütü yararlıdır (3E), ama bu yarar
+DBSCAN'e özgü değildir: 43-NN aynı sıralamayı verir, Isolation Forest
+daha iyisini verir. WebAttack ve
 Botnet gibi olağan trafiğe benzeyen saldırılar bu akış özellikleriyle
-ayırt edilememiştir.
+ayırt edilememiştir; ayrım için gereken bilgi HTTP içeriği ve oturum
+dizilerindedir, dolayısıyla sonuçlar akış düzeyinin sınırı altında
+yorumlanmalıdır.
 
 \textbf{Veri seti sınırları.} CICIDS2017'nin akış üretimi ve
 etiketlemesinde belgelenmiş hatalar~\cite{engelen2021,lanvin2022}
 mutlak metrik değerlerini etkileyebilir; bu çalışma özgün
-MachineLearningCSV sürümünü kullanmıştır. Sonuçlar 20.000 akışlık
-örneklemlere (temiz verinin yaklaşık \%1'i) dayanır; yöntem tam veri
-ölçeğinde çalıştırılmamıştır. Başka ağlara genelleme
+MachineLearningCSV sürümünü kullanmıştır. Sonuçlar temiz verinin yaklaşık \%1'ini oluşturan örneklemlere dayanır; başka ağlara genelleme
 doğrulanmamıştır~\cite{sommer2010,arp2022}.
 
 \textbf{Güncel rol.} Ağ güvenliğinde DBSCAN'in en uygun rolü, tek
 başına bir dedektörden çok, analistin incelemesi gereken akış gruplarını
 öne çıkaran bir keşif aracıdır; parametre duyarlılığı için
 HDBSCAN~\cite{campello2013}, ölçek için yaklaşık
-DBSCAN~\cite{gan2015} doğal sonraki adımlardır.
+DBSCAN~\cite{gan2015} doğal sonraki adımlardır. HTTP içeriğini işleyen
+derin modeller web saldırılarını yakalayabilir; bu çalışma bunları
+karşılaştırmamıştır. DBSCAN'in değeri eğitim gerektirmeden açıklanabilir
+bir yoğunluk ölçütü sunmasıdır; ön eleme katmanı olarak kullanımı
+sınanmamış bir öneridir.
 
 % ======================================================================
 \begin{thebibliography}{99}
@@ -719,7 +731,7 @@ doi: 10.1007/978-3-642-37456-2\_14.
 \bibitem{gan2015}
 J. Gan and Y. Tao, ``DBSCAN revisited: Mis-claim, un-fixability, and
 approximation,'' in \emph{Proc. ACM SIGMOD Int. Conf. Management of
-Data}, 2015, doi: 10.1145/2723372.2737792.
+Data}, 2015, pp. 519--530, doi: 10.1145/2723372.2737792.
 
 \bibitem{schubert2017}
 E. Schubert, J. Sander, M. Ester, H.-P. Kriegel, and X. Xu, ``DBSCAN
@@ -747,8 +759,7 @@ security,'' in \emph{Proc. 31st USENIX Security Symp.}, 2022.
 \bibitem{lanvin2022}
 M. Lanvin, P.-F. Gimenez, Y. Han, F. Majorczyk, L. Mé, and E. Totel,
 ``Errors in the CICIDS2017 dataset and the significant differences in
-detection performances it makes,'' in \emph{Proc. CRiSIS 2022}, LNCS
-13857, 2023, pp. 18--33, doi: 10.1007/978-3-031-31108-6\_2.
+detection performances it makes,'' in \emph{Proc. CRiSIS 2022}, Springer, 2023, pp. 18--33, doi: 10.1007/978-3-031-31108-6\_2.
 \bibitem{liu2008}
 F. T. Liu, K. M. Ting, and Z.-H. Zhou, ``Isolation forest,'' in
 \emph{Proc. 8th IEEE Int. Conf. Data Mining (ICDM)}, 2008,

@@ -219,23 +219,23 @@
   "timing": [
     {
       "n": 500,
-      "scratch_s": 0.0045,
-      "sklearn_s": 0.002
+      "scratch_s": 0.0058,
+      "sklearn_s": 0.0024
     },
     {
       "n": 1000,
-      "scratch_s": 0.0145,
-      "sklearn_s": 0.0039
+      "scratch_s": 0.0165,
+      "sklearn_s": 0.0051
     },
     {
       "n": 2000,
-      "scratch_s": 0.0479,
-      "sklearn_s": 0.0088
+      "scratch_s": 0.0542,
+      "sklearn_s": 0.0074
     },
     {
       "n": 4000,
-      "scratch_s": 0.175,
-      "sklearn_s": 0.023
+      "scratch_s": 0.1523,
+      "sklearn_s": 0.0193
     }
   ]
 }

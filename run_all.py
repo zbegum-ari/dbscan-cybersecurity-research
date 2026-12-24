@@ -40,15 +40,25 @@ def main():
         cmd = [py, "-m", "src.network_anomaly_detection"]
         run(cmd + (["--quick"] if a.quick else []))
     else:
-        print("\n[!] data/raw altinda CSV yok: Deney 3 atlandi "
-              "(README > Veri seti).")
+        print(
+            "\n[!] data/raw altinda CSV yok: Deney 3 atlandi "
+            "(README > Veri seti)."
+        )
 
     if not a.skip_report:
-        run([py, "tools/tr_hyphenation.py", "report/main.tex",
-             "report/generated/tr_hyphenation.tex"])
+        run(
+            [
+                py,
+                "tools/tr_hyphenation.py",
+                "report/main.tex",
+                "report/generated/tr_hyphenation.tex",
+            ]
+        )
         if shutil.which("latexmk"):
-            run(["latexmk", "-pdf", "-interaction=nonstopmode", "main.tex"],
-                cwd=os.path.join(ROOT, "report"))
+            run(
+                ["latexmk", "-pdf", "-interaction=nonstopmode", "main.tex"],
+                cwd=os.path.join(ROOT, "report"),
+            )
         else:
             print("\n[!] latexmk yok: raporu Overleaf'te derleyin.")
     print("\nBitti. Sekiller: results/figures, metrikler: results/metrics")

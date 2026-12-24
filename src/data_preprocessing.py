@@ -25,20 +25,33 @@ from sklearn.preprocessing import RobustScaler, StandardScaler
 # sayilmasi anlamsizdir.
 FEATURES = [
     # Zaman
-    "Flow Duration", "Flow IAT Mean", "Flow IAT Std", "Flow IAT Max",
-    "Fwd IAT Mean", "Bwd IAT Mean",
+    "Flow Duration",
+    "Flow IAT Mean",
+    "Flow IAT Std",
+    "Flow IAT Max",
+    "Fwd IAT Mean",
+    "Bwd IAT Mean",
     # Hacim
-    "Total Fwd Packets", "Total Backward Packets",
-    "Total Length of Fwd Packets", "Total Length of Bwd Packets",
+    "Total Fwd Packets",
+    "Total Backward Packets",
+    "Total Length of Fwd Packets",
+    "Total Length of Bwd Packets",
     # Oran
-    "Flow Bytes/s", "Flow Packets/s",
+    "Flow Bytes/s",
+    "Flow Packets/s",
     # Paket boyutu
-    "Packet Length Mean", "Packet Length Std", "Average Packet Size",
+    "Packet Length Mean",
+    "Packet Length Std",
+    "Average Packet Size",
     # TCP bayraklari
-    "FIN Flag Count", "SYN Flag Count", "RST Flag Count", "PSH Flag Count",
+    "FIN Flag Count",
+    "SYN Flag Count",
+    "RST Flag Count",
+    "PSH Flag Count",
     "ACK Flag Count",
     # TCP pencere
-    "Init_Win_bytes_forward", "Init_Win_bytes_backward",
+    "Init_Win_bytes_forward",
+    "Init_Win_bytes_backward",
 ]
 
 # Ham etiket -> saldiri ailesi
@@ -54,8 +67,13 @@ FAMILY_RULES = [
     (r"infilt", "Infiltration"),
 ]
 
-DAY_RULES = [("monday", "Mon"), ("tuesday", "Tue"), ("wednesday", "Wed"),
-             ("thursday", "Thu"), ("friday", "Fri")]
+DAY_RULES = [
+    ("monday", "Mon"),
+    ("tuesday", "Tue"),
+    ("wednesday", "Wed"),
+    ("thursday", "Thu"),
+    ("friday", "Fri"),
+]
 
 
 def _norm(col):
@@ -77,7 +95,8 @@ def load_raw(raw_dir):
     if not files:
         raise FileNotFoundError(
             f"{raw_dir} icinde CSV yok. MachineLearningCSV.zip dosyasini "
-            "buraya acin (README'ye bakin).")
+            "buraya acin (README'ye bakin)."
+        )
     parts = []
     for f in files:
         df = pd.read_csv(f, low_memory=False, encoding="latin-1")
@@ -123,9 +142,15 @@ def clean(df, dedup=True):
         df = df.drop_duplicates(subset=FEATURES + ["Label"])
     report["exact_duplicates_removed"] = int(before - len(df))
 
-    nonneg = ["Flow Duration", "Total Fwd Packets", "Total Backward Packets",
-              "Total Length of Fwd Packets", "Total Length of Bwd Packets",
-              "Flow Bytes/s", "Flow Packets/s"]
+    nonneg = [
+        "Flow Duration",
+        "Total Fwd Packets",
+        "Total Backward Packets",
+        "Total Length of Fwd Packets",
+        "Total Length of Bwd Packets",
+        "Flow Bytes/s",
+        "Flow Packets/s",
+    ]
     neg = (df[nonneg] < 0).any(axis=1)
     report["rows_with_negative_values_removed"] = int(neg.sum())
     df = df[~neg]
@@ -144,7 +169,10 @@ def clean(df, dedup=True):
 
 def signed_log1p(X):
     """sign(x) * log(1 + |x|): agir kuyrugu bastirir, 0'i korur,
-    Init_Win = -1 gibi negatif ozel degerleri de tanimli birakir."""
+    Init_Win = -1 gibi negatif ozel degerleri de tanimli birakir.
+
+    Rapor: IV. bolum, Deney 3 on isleme (denklem numarasi yok).
+    """
     return np.sign(X) * np.log1p(np.abs(X))
 
 
@@ -158,7 +186,9 @@ class FlowTransformer:
     def __init__(self, scaler="robust", log=True):
         self.log = log
         self.scaler_name = scaler
-        self.scaler = RobustScaler() if scaler == "robust" else StandardScaler()
+        self.scaler = (
+            RobustScaler() if scaler == "robust" else StandardScaler()
+        )
 
     def _pre(self, df):
         X = df[FEATURES].to_numpy(dtype=float)
@@ -183,9 +213,14 @@ def outlier_summary(df):
         q1, q3 = np.percentile(x, [25, 75])
         iqr = q3 - q1
         hi = q3 + 1.5 * iqr
-        rows.append({"feature": f, "median": float(np.median(x)),
-                     "p99": float(np.percentile(x, 99)),
-                     "max": float(x.max()),
-                     "skew": float(pd.Series(x).skew()),
-                     "iqr_outlier_pct": float((x > hi).mean() * 100)})
+        rows.append(
+            {
+                "feature": f,
+                "median": float(np.median(x)),
+                "p99": float(np.percentile(x, 99)),
+                "max": float(x.max()),
+                "skew": float(pd.Series(x).skew()),
+                "iqr_outlier_pct": float((x > hi).mean() * 100),
+            }
+        )
     return pd.DataFrame(rows)

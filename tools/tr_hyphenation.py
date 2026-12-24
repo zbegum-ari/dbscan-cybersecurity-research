@@ -4,6 +4,7 @@ Kural: iki unlu arasindaki son unsuz bir sonraki heceye gecer
 (V-CV, VC-CV, VCC-CV). Rapordaki tum kelimeler icin \\hyphenation{...}
 satirlari report/generated/tr_hyphenation.tex dosyasina yazilir.
 """
+
 import re
 import sys
 
@@ -18,7 +19,8 @@ def syllabify(w):
         cuts.append(b if b - a == 1 else b - 1)
     out, prev = [], 0
     for c in cuts:
-        out.append(w[prev:c]); prev = c
+        out.append(w[prev:c])
+        prev = c
     out.append(w[prev:])
     return out
 
@@ -39,7 +41,8 @@ def main(src, dst):
     with open(dst, "w", encoding="utf-8") as f:
         f.write("\\lefthyphenmin=2 \\righthyphenmin=2\n")
         for i in range(0, len(lines), 8):
-            f.write("\\hyphenation{" + " ".join(lines[i:i + 8]) + "}\n")
+            chunk = lines[i:][:8]
+            f.write("\\hyphenation{" + " ".join(chunk) + "}\n")
     print(len(lines), "kelime")
 
 

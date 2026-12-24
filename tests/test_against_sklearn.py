@@ -6,7 +6,8 @@ TURLU belirlenir; dolayisiyla iki uygulamada birebir ayni olmali.
 Yalnizca birden fazla kumeye komsu SINIR noktalarin hangi kumeye
 gittigi isleme sirasina bagli olabilir.
 
-Calistirma:  python -m pytest tests -q   veya   python tests/test_against_sklearn.py
+Çalıştırma: python -m pytest tests -q
+veya: python tests/test_against_sklearn.py
 """
 
 import os
@@ -30,8 +31,9 @@ def make_noisy(kind, n=500, n_noise=50, seed=SEED):
     if kind == "moons":
         X, _ = make_moons(n_samples=n, noise=0.06, random_state=seed)
     else:
-        X, _ = make_circles(n_samples=n, noise=0.05, factor=0.5,
-                            random_state=seed)
+        X, _ = make_circles(
+            n_samples=n, noise=0.05, factor=0.5, random_state=seed
+        )
     lo, hi = X.min(axis=0) - 0.2, X.max(axis=0) + 0.2
     noise = rng.uniform(lo, hi, size=(n_noise, 2))
     return np.vstack([X, noise])
@@ -94,7 +96,9 @@ if __name__ == "__main__":
         sc, sn, ari, ours, ref = compare(X, eps, 5)
         n_noise = int((ours.labels_ == -1).sum())
         n_border = int((ours.point_type_ == 1).sum())
-        print(f"{kind:8s} eps={eps} MinPts=5 | kume={ours.n_clusters_} "
-              f"cekirdek={int(ours.core_mask_.sum())} sinir={n_border} "
-              f"gurultu={n_noise} | ayni_cekirdek={sc} ayni_gurultu={sn} "
-              f"ARI={ari:.4f} | region_query={ours.n_region_queries_}")
+        print(
+            f"{kind:8s} eps={eps} MinPts=5 | kume={ours.n_clusters_} "
+            f"cekirdek={int(ours.core_mask_.sum())} sinir={n_border} "
+            f"gurultu={n_noise} | ayni_cekirdek={sc} ayni_gurultu={sn} "
+            f"ARI={ari:.4f} | region_query={ours.n_region_queries_}"
+        )
