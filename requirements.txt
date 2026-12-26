@@ -1,10 +1,9 @@
-# Deneyler bu sürümlerle çalıştırılmıştır (Python 3.13).
+# Deneyler bu sürümlerle çalıştırılmıştır (Python 3.12 / 3.13).
 numpy==2.5.3
 pandas==3.0.5
-scipy==1.18.1
+scipy==1.18.1  # scikit-learn gecisli bagimliligi
 scikit-learn==1.9.1
 matplotlib==3.11.2
-seaborn==0.13.2
 pytest==9.1.1
 # Not sürümlenmemiştir: notebooks/demo.ipynb için yeterli
 jupyter>=1.0

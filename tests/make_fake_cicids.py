@@ -9,6 +9,7 @@ Kullanim: python tests/make_fake_cicids.py /tmp/fake_raw
 
 import os
 import sys
+import zlib
 
 import numpy as np
 import pandas as pd
@@ -51,7 +52,7 @@ FILES = {
 def gen(label, n, rng):
     base = rng.lognormal(mean=3, sigma=2, size=(n, len(FEATURES)))
     if label != "BENIGN":  # saldiri: dar ve kaymis dagilim
-        shift = (abs(hash(label)) % 7) + 1
+        shift = (zlib.crc32(label.encode("utf-8")) % 7) + 1
         base = rng.lognormal(
             mean=3 + shift * 0.4, sigma=0.3, size=(n, len(FEATURES))
         )

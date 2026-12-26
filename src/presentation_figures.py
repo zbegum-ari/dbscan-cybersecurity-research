@@ -8,10 +8,10 @@ Not: pres_network.png KAVRAMSAL bir semadir (uretilmis noktalar);
 gercek veri sonucu degildir ve sunumda boyle etiketlenir.
 """
 
-import pandas as pd
 import os
 
 import numpy as np
+import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.datasets import make_blobs
 
@@ -158,13 +158,13 @@ def fig_concept():
             fontsize=15,
             color=INK,
             ha="center",
-            arrowprops=dict(arrowstyle="-", color="#777777", lw=1),
+            arrowprops={"arrowstyle": "-", "color": "#777777", "lw": 1},
         )
     ax.annotate(
         "",
         xy=(core[0] + 1.0, core[1]),
         xytext=core,
-        arrowprops=dict(arrowstyle="<->", color=INK, lw=1.4),
+        arrowprops={"arrowstyle": "<->", "color": INK, "lw": 1.4},
     )
     ax.text(
         core[0] + 0.5,
@@ -323,8 +323,6 @@ def fig_baselines():
 
 def fig_contamination_annotated():
     """Saldiri orani grafigi, sunum icin buyuk yazi ve tek bir isaretle."""
-    import pandas as pd
-
     cf = pd.read_csv(
         os.path.join(
             ROOT, "results", "metrics", "cic_contamination_family.csv"
@@ -353,7 +351,7 @@ def fig_contamination_annotated():
         xytext=(4.5, 88),
         fontsize=15,
         color=INK,
-        arrowprops=dict(arrowstyle="->", color=INK, lw=1.4),
+        arrowprops={"arrowstyle": "->", "color": INK, "lw": 1.4},
     )
     ax.annotate(
         "%5'te sıfıra iniyor\n(kendi kalabalığını kurdu)",
@@ -361,7 +359,7 @@ def fig_contamination_annotated():
         xytext=(9, 38),
         fontsize=15,
         color=INK,
-        arrowprops=dict(arrowstyle="->", color=INK, lw=1.4),
+        arrowprops={"arrowstyle": "->", "color": INK, "lw": 1.4},
     )
     ax.set_xticks([1, 5, 10, 20], ["%1", "%5", "%10", "%20"])
     ax.set_xlabel("Örneklemdeki saldırı oranı", fontsize=16)

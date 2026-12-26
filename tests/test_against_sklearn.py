@@ -15,28 +15,18 @@ import sys
 
 import numpy as np
 from sklearn.cluster import DBSCAN
-from sklearn.datasets import make_circles, make_moons
 from sklearn.metrics import adjusted_rand_score
 from sklearn.neighbors import NearestNeighbors
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from src.dbscan_from_scratch import DBSCANScratch, k_distances  # noqa: E402
+from src.synthetic_experiments import make_noisy as _make_noisy  # noqa: E402
 
-SEED = 42
 
-
-def make_noisy(kind, n=500, n_noise=50, seed=SEED):
-    """Sentetik veri + kontrollu uniform arka plan gurultusu."""
-    rng = np.random.default_rng(seed)
-    if kind == "moons":
-        X, _ = make_moons(n_samples=n, noise=0.06, random_state=seed)
-    else:
-        X, _ = make_circles(
-            n_samples=n, noise=0.05, factor=0.5, random_state=seed
-        )
-    lo, hi = X.min(axis=0) - 0.2, X.max(axis=0) + 0.2
-    noise = rng.uniform(lo, hi, size=(n_noise, 2))
-    return np.vstack([X, noise])
+def make_noisy(kind, n=500, n_noise=50, seed=42):
+    """Test icin sentetik veri (X) dondurur (src.synthetic_experiments)."""
+    X, _ = _make_noisy(kind, n=n, n_noise=n_noise, seed=seed)
+    return X
 
 
 def compare(X, eps, min_pts, p=2.0, metric="euclidean"):

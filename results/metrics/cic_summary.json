@@ -37,10 +37,11 @@
     "dropped_duplicate_columns": [
       "Fwd Header Length.1"
     ],
+    "raw_portscan_count": 158930,
     "rows_with_inf": 2867,
     "rows_with_nan_or_inf": 2867,
-    "exact_duplicates_removed": 639893,
     "rows_with_negative_values_removed": 115,
+    "exact_duplicates_removed": 639893,
     "rows_clean": 2187868,
     "family_counts": {
       "Benign": 1851534,
@@ -75,10 +76,11 @@
     "dropped_duplicate_columns": [
       "Fwd Header Length.1"
     ],
+    "raw_portscan_count": 158930,
     "rows_with_inf": 2867,
     "rows_with_nan_or_inf": 2867,
-    "exact_duplicates_removed": 0,
     "rows_with_negative_values_removed": 115,
+    "exact_duplicates_removed": 0,
     "rows_clean": 2827761,
     "family_counts": {
       "Benign": 2271205,
@@ -120,21 +122,21 @@
     "n_attack": 1002,
     "eps": 1.632,
     "min_pts": 44,
-    "runtime_s": 1.2,
+    "runtime_s": 0.57,
     "n_clusters": 1,
     "noise_pct": 0.91,
     "binary": {
       "tp": 7,
-      "fp": 175,
+      "fp": 174,
       "fn": 995,
-      "tn": 18823,
-      "precision": 0.0385,
+      "tn": 18824,
+      "precision": 0.0387,
       "recall": 0.007,
       "f1": 0.0118,
       "fpr": 0.0092
     },
     "external": {
-      "ari": -0.0035,
+      "ari": -0.0034,
       "nmi": 0.0017
     },
     "weighted_purity": 0.9498,
@@ -152,7 +154,7 @@
     "n_attack": 1002,
     "eps": 1.4232,
     "min_pts": 44,
-    "runtime_s": 1.29,
+    "runtime_s": 0.47,
     "n_clusters": 6,
     "noise_pct": 2.12,
     "binary": {
@@ -180,10 +182,10 @@
     "noise_pct": 3.086,
     "largest_cluster_pct": 66.102,
     "tp": 51.8,
-    "fp": 565.6,
+    "fp": 565.4,
     "fn": 950.2,
-    "tn": 18432.4,
-    "precision": 0.0715,
+    "tn": 18432.6,
+    "precision": 0.0716,
     "recall": 0.0517,
     "f1": 0.0561,
     "fpr": 0.0298
@@ -195,9 +197,9 @@
     "noise_pct": 1.9679,
     "largest_cluster_pct": 29.9682,
     "tp": 48.2566,
-    "fp": 351.1799,
+    "fp": 351.4581,
     "fn": 48.2566,
-    "tn": 351.1799,
+    "tn": 351.4581,
     "precision": 0.0345,
     "recall": 0.0482,
     "f1": 0.0461,

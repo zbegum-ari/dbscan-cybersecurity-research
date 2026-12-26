@@ -2,7 +2,7 @@
   "seed": 42,
   "min_pts": 4,
   "eps_from_elbow": {
-    "moons": 0.10236731743987479,
+    "moons": 0.10236731743987484,
     "circles": 0.12513392206421325
   },
   "point_types": {
@@ -219,23 +219,23 @@
   "timing": [
     {
       "n": 500,
-      "scratch_s": 0.0058,
-      "sklearn_s": 0.0024
+      "scratch_s": 0.0068,
+      "sklearn_s": 0.001
     },
     {
       "n": 1000,
-      "scratch_s": 0.0165,
-      "sklearn_s": 0.0051
+      "scratch_s": 0.0229,
+      "sklearn_s": 0.002
     },
     {
       "n": 2000,
-      "scratch_s": 0.0542,
-      "sklearn_s": 0.0074
+      "scratch_s": 0.0818,
+      "sklearn_s": 0.0048
     },
     {
       "n": 4000,
-      "scratch_s": 0.1523,
-      "sklearn_s": 0.0193
+      "scratch_s": 0.3171,
+      "sklearn_s": 0.0134
     }
   ]
 }

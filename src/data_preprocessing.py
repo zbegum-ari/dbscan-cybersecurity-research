@@ -77,11 +77,12 @@ DAY_RULES = [
 
 
 def _norm(col):
-    """' Flow Duration' -> 'Flow Duration'; 'Fwd Header Length.1' korunur."""
+    """Sutun adindaki fazla bosluklari normalize eder (Bolum IV-D)."""
     return re.sub(r"\s+", " ", str(col)).strip()
 
 
 def label_family(raw):
+    """Ham CICIDS2017 etiketini saldiri ailesine esler (Bolum IV-D)."""
     s = str(raw).strip().lower()
     for pat, fam in FAMILY_RULES:
         if re.search(pat, s):
@@ -90,7 +91,7 @@ def label_family(raw):
 
 
 def load_raw(raw_dir):
-    """data/raw altindaki tum CSV dosyalarini okuyup birlestirir."""
+    """data/raw altindaki tum CSV dosyalarini okur (Bolum IV-D, Deney 3)."""
     files = sorted(glob.glob(os.path.join(raw_dir, "*.csv")))
     if not files:
         raise FileNotFoundError(
@@ -109,15 +110,15 @@ def load_raw(raw_dir):
 
 
 def clean(df, dedup=True):
-    """Temizlik adimlari ve her adimin kayit sayisi raporu.
+    """Temizlik adimlari ve kayit sayisi raporu (Bolum IV-D, Deney 3).
 
     1) Tekrarlanan kolonlar (orn. 'Fwd Header Length.1') atilir.
     2) +/-Inf -> NaN; ozelliklerinde NaN olan satirlar atilir.
-    3) Birebir yinelenen kayitlar atilir (ayni akis vektoru + etiket).
-    4) Fiziksel olarak negatif olamayacak sure/hacim ozelliklerinde
+    3) Fiziksel olarak negatif olamayacak sure/hacim ozelliklerinde
        negatif deger iceren satirlar atilir.
+    4) Birebir yinelenen kayitlar atilir (ayni akis vektoru + etiket).
     """
-    report = {"rows_raw": int(len(df))}
+    report = {"rows_raw": len(df)}
     dup_cols = [c for c in df.columns if re.search(r"\.\d+$", c)]
     df = df.drop(columns=dup_cols)
     report["dropped_duplicate_columns"] = dup_cols
@@ -128,6 +129,11 @@ def clean(df, dedup=True):
     if "Label" not in df.columns:
         raise KeyError("Label kolonu bulunamadi.")
 
+    raw_lbl = df["Label"].astype(str).str.strip().str.lower()
+    report["raw_portscan_count"] = int(
+        raw_lbl.str.contains("portscan", na=False).sum()
+    )
+
     feats = df[FEATURES].apply(pd.to_numeric, errors="coerce")
     n_inf = int(np.isinf(feats.to_numpy()).any(axis=1).sum())
     feats = feats.replace([np.inf, -np.inf], np.nan)
@@ -136,11 +142,6 @@ def clean(df, dedup=True):
     report["rows_with_nan_or_inf"] = n_nan
     df = df.assign(**{f: feats[f] for f in FEATURES})
     df = df.dropna(subset=FEATURES)
-
-    before = len(df)
-    if dedup:
-        df = df.drop_duplicates(subset=FEATURES + ["Label"])
-    report["exact_duplicates_removed"] = int(before - len(df))
 
     nonneg = [
         "Flow Duration",
@@ -155,10 +156,15 @@ def clean(df, dedup=True):
     report["rows_with_negative_values_removed"] = int(neg.sum())
     df = df[~neg]
 
+    before = len(df)
+    if dedup:
+        df = df.drop_duplicates(subset=FEATURES + ["Label"])
+    report["exact_duplicates_removed"] = before - len(df)
+
     df["Label"] = df["Label"].astype(str).str.strip()
     df["Family"] = df["Label"].map(label_family)
     df["IsAttack"] = (df["Family"] != "Benign").astype(int)
-    report["rows_clean"] = int(len(df))
+    report["rows_clean"] = len(df)
     report["family_counts"] = df["Family"].value_counts().to_dict()
     report["label_counts"] = df["Label"].value_counts().to_dict()
     # Yalnizca analizde kullanilan kolonlar tutulur (bellek).
@@ -191,22 +197,26 @@ class FlowTransformer:
         )
 
     def _pre(self, df):
+        """Log donusumunu uygular (Bolum IV-D, Deney 3)."""
         X = df[FEATURES].to_numpy(dtype=float)
         return signed_log1p(X) if self.log else X
 
     def fit(self, df):
+        """Olcekleyiciyi yalnizca verilen veriye uydurur (sizinti onleme)."""
         self.scaler.fit(self._pre(df))
         return self
 
     def transform(self, df):
+        """Ogrenilmis olcekleyiciyle ozellikleri donusturur (Bolum IV-D)."""
         return self.scaler.transform(self._pre(df))
 
     def fit_transform(self, df):
+        """Uydurup donusturur (Bolum IV-D, Deney 3)."""
         return self.fit(df).transform(df)
 
 
 def outlier_summary(df):
-    """Her ozellik icin carpiklik ve uc deger orani (IQR kurali)."""
+    """Her ozellik icin carpiklik ve IQR uc deger orani (Bolum IV-D)."""
     rows = []
     for f in FEATURES:
         x = df[f].to_numpy(dtype=float)

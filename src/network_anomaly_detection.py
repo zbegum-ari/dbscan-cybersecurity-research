@@ -28,7 +28,6 @@ sabitlemek) ve (b) sonuclari degerlendirmek icin kullanilir.
 import argparse
 import json
 import os
-import re
 import time
 
 import numpy as np
@@ -48,6 +47,7 @@ from src.data_preprocessing import (
     outlier_summary,
 )
 from src.dbscan_from_scratch import DBSCANScratch, elbow_point
+from src.synthetic_experiments import trdec
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data", "raw")
@@ -73,11 +73,12 @@ MINPTS_GRID = [5, 10, D, 2 * D]
 def build_sample(
     df, n, contam, seed, benign_days=None, attack_days=None, natural=False
 ):
-    """n akislik orneklem: (1-contam) benign + contam saldiri.
-    Saldiri payi aileler arasinda esit bolunur; bir ailede yeterli akis
-    yoksa mevcudun tamami alinir ve eksik benign ile tamamlanir.
-    natural=True: aileler veri setindeki dogal oranlariyla (rastgele
-    cekilis) temsil edilir; contam yok sayilir."""
+    """n akislik orneklem kurar (Bolum IV-D, Deney 3).
+
+    (1-contam) benign + contam saldiri. Saldiri payi aileler arasinda esit
+    bolunur; bir ailede yeterli akis yoksa mevcudun tamami alinir ve eksik
+    benign ile tamamlanir. natural=True ise aileler veri setindeki dogal
+    oranlariyla temsil edilir; contam yok sayilir."""
     rng = np.random.default_rng(seed)
     if natural:
         pool = df[df.Family.isin(FAMILIES + ["Benign"])]
@@ -91,7 +92,7 @@ def build_sample(
         ben = ben[ben.Day.isin(benign_days)]
     if attack_days:
         att = att[att.Day.isin(attack_days)]
-    per_fam = int(round(n * contam / len(FAMILIES)))
+    per_fam = round(n * contam / len(FAMILIES))
     parts = []
     for fam in FAMILIES:
         g = att[att.Family == fam]
@@ -142,7 +143,9 @@ MAX_PAIRS = 1.5e8  # ~1.2 GB komsuluk listesi ustu calistirilmaz
 
 
 def expected_pairs(X, eps, n_probe=400, seed=SEED):
-    """scikit-learn DBSCAN tum eps-komsuluklarini bellekte tutar:
+    """Bellek korumasi: komsuluk listesi boyutunu kestirir (Deney 3D).
+
+    scikit-learn DBSCAN tum eps-komsuluklarini bellekte tutar:
     bellek ~ n * (ortalama komsu sayisi). Kucuk bir ornekle tahmin."""
     rng = np.random.default_rng(seed)
     q = X[rng.choice(len(X), min(n_probe, len(X)), replace=False)]
@@ -155,6 +158,7 @@ def expected_pairs(X, eps, n_probe=400, seed=SEED):
 
 
 def run_dbscan(X, eps, min_pts):
+    """Bellek siniri denetimiyle scikit-learn DBSCAN calistirir (Deney 3)."""
     if expected_pairs(X, eps) > MAX_PAIRS:
         raise MemoryError(
             f"eps={eps:.3f}: komsuluk listesi bellek sinirini "
@@ -180,6 +184,7 @@ def exp_main(
     rule="elbow",
     natural=False,
 ):
+    """Deney 3A/3C/3D/3F: etiketsiz DBSCAN + degerlendirme (Bolum IV-D)."""
     s = build_sample(df, n or N_SAMPLE, contam, seed, natural=natural)
     X = FlowTransformer(scaler, log).fit_transform(s)  # etiket yok
     eps, kd, idx = choose_eps(X, MIN_PTS, rule)
@@ -192,7 +197,7 @@ def exp_main(
         "rule": rule,
         "scaler": scaler,
         "log": log,
-        "n": int(len(s)),
+        "n": len(s),
         "attack_rate": round(float(y.mean()), 4),
         "largest_cluster_pct": round(float(sizes.max() / len(s) * 100), 2),
         "n_attack": int(y.sum()),
@@ -208,7 +213,7 @@ def exp_main(
     comp = ev.cluster_composition(s.Family.to_numpy(), lab)
     res["weighted_purity"] = ev.weighted_purity(comp)
     att_clusters = comp[(comp.majority != "Benign") & (comp.purity >= 0.9)]
-    res["pure_attack_clusters"] = int(len(att_clusters))
+    res["pure_attack_clusters"] = len(att_clusters)
     res["attack_in_pure_attack_clusters_pct"] = round(
         float(att_clusters["size"].sum() / max(y.sum(), 1) * 100), 2
     )
@@ -221,6 +226,7 @@ def exp_main(
 # 3B  Parametre duyarliligi
 # ----------------------------------------------------------------------
 def exp_sensitivity(s, X):
+    """Deney 3B: eps carpani x MinPts izgarasi (etiketli ust sinir)."""
     y = s.IsAttack.to_numpy()
     rows = []
     for mp in MINPTS_GRID:
@@ -257,6 +263,7 @@ def exp_sensitivity(s, X):
 # 3C  Kontaminasyon taramasi
 # ----------------------------------------------------------------------
 def exp_contamination(df, seeds):
+    """Deney 3C: saldiri orani %1 -> %20 kontaminasyon taramasi (q95)."""
     rows, fam_rows = [], []
     for c in CONTAM_GRID:
         for sd in seeds:
@@ -342,9 +349,9 @@ def exp_novelty(df, seed=SEED, natural=False):
         "seed": seed,
         "natural": natural,
         "eps": round(eps, 4),
-        "n_train": int(len(train)),
-        "n_core": int(len(core)),
-        "n_test": int(len(test)),
+        "n_train": len(train),
+        "n_core": len(core),
+        "n_test": len(test),
         "n_attack": int(y.sum()),
         "attack_rate": round(float(y.mean()), 4),
         "train_noise_pct": round(float((m.labels_ == -1).mean() * 100), 2),
@@ -359,9 +366,7 @@ def exp_novelty(df, seed=SEED, natural=False):
 
 
 def paired_bootstrap(ys, sa, sb, n_boot=1000, seed=SEED):
-    """Tohumlar boyunca birlestirilmis test kumelerinde ROC-AUC farki
-    (sa - sb) icin %95 guven araligi. Yeniden ornekleme her tohumun
-    kendi test kumesi icinde yapilir (tabakali)."""
+    """Deney 3E: eslestirilmis bootstrap ile ROC-AUC farki %95 GA."""
     from sklearn.metrics import roc_auc_score
 
     rng = np.random.default_rng(seed)
@@ -387,9 +392,7 @@ def paired_bootstrap(ys, sa, sb, n_boot=1000, seed=SEED):
 
 
 def exp_realism(variants, seeds):
-    """Iki gercekcilik kontrolu: (i) veri setinin dogal saldiri orani,
-    (ii) birebir kopyalar silinmeden. Her biri esit paylı %5 kurguyla
-    karsilastirilir."""
+    """Deney 3F: dogal saldiri orani ve kopya kayitlarin etkisi."""
     rows = []
     for vname, d in variants.items():
         for comp, nat in [("esit %5", False), ("dogal oran", True)]:
@@ -432,6 +435,7 @@ def exp_realism(variants, seeds):
 # Sifirdan uygulama gercek veride de ayni mi?
 # ----------------------------------------------------------------------
 def exp_scratch_agreement(X, eps, n=3000, seed=SEED):
+    """Sifirdan DBSCAN ve scikit-learn'in gercek veride uyumu (Bolum IV-D)."""
     rng = np.random.default_rng(seed)
     idx = rng.choice(len(X), min(n, len(X)), replace=False)
     Xs = X[idx]
@@ -440,7 +444,7 @@ def exp_scratch_agreement(X, eps, n=3000, seed=SEED):
     cb = np.zeros(len(Xs), bool)
     cb[b.core_sample_indices_] = True
     return {
-        "n": int(len(Xs)),
+        "n": len(Xs),
         "core_equal": bool(np.array_equal(a.core_mask_, cb)),
         "noise_equal": bool(np.array_equal(a.labels_ == -1, b.labels_ == -1)),
     }
@@ -608,49 +612,9 @@ def fig_pca(s, X, lab):
     ps.save(fig, "fig_cic_pca", FIG)
 
 
-def fig_confusion(b):
-    cm = np.array([[b["tn"], b["fp"]], [b["fn"], b["tp"]]])
-    fig, ax = ps.plt.subplots(figsize=(1.6, 1.4))
-    ax.imshow(cm, cmap="Blues")
-    for i in range(2):
-        for j in range(2):
-            ax.text(
-                j,
-                i,
-                f"{cm[i, j]}",
-                ha="center",
-                va="center",
-                color="white" if cm[i, j] > cm.max() / 2 else "black",
-                fontsize=7,
-            )
-    ax.set_xticks([0, 1], ["Küme", "Gürültü"])
-    ax.set_yticks([0, 1], ["Benign", "Saldırı"])
-    ax.set_xlabel("DBSCAN")
-    ax.set_ylabel("Gerçek")
-    ax.grid(False)
-    ps.save(fig, "fig_cic_confusion", FIG)
-
-
 # ----------------------------------------------------------------------
 # LaTeX ciktilari
 # ----------------------------------------------------------------------
-def _trdec_token(m):
-    whole, frac = m.group(1), m.group(2)
-    # binlik ayraçlı tam sayılar (20.000, 1.955 adet) olduğu gibi kalır:
-    # üç haneli kesir ancak tam kısım 0 iken ondalık sayılır (0.780)
-    if len(frac) == 3 and whole != "0":
-        return m.group(0)
-    return f"{whole},{frac}"
-
-
-def trdec(text):
-    """Tek noktalı ondalık sayıları Türkçe virgüle çevirir.
-
-    Binlik ayraçlar korunur.
-    """
-    return re.sub(r"(?<![\d.,])(\d+)\.(\d+)(?![\d.])", _trdec_token, str(text))
-
-
 def tex_table(path, header, rows, align):
     lines = [
         rf"\begin{{tabular}}{{{align}}}",
@@ -836,7 +800,11 @@ def write_tex(
         "CicInf": dot(clean_rep["rows_with_nan_or_inf"]),
         "CicDup": dot(clean_rep["exact_duplicates_removed"]),
         "CicNeg": dot(clean_rep["rows_with_negative_values_removed"]),
+        "CicPortScanRaw": dot(clean_rep.get("raw_portscan_count", 0)),
         "CicPortScanClean": dot(clean_rep["family_counts"].get("PortScan", 0)),
+        "CicHeartbleed": dot(
+            clean_rep.get("label_counts", {}).get("Heartbleed", 0)
+        ),
         "CicInfiltration": dot(
             clean_rep["family_counts"].get("Infiltration", 0)
         ),
@@ -945,8 +913,9 @@ def append_contam_macros(met=None, gen=None):
                 m[f"Cont{fam}{tag}Max"] = f"{gs.loc[(c, fam), 'max']:.1f}"
         m[f"ContPure{tag}"] = f"{pure[c]:.1f}"
     with open(os.path.join(gen, "cic_macros.tex"), "a") as fh:
-        for k, v in m.items():
-            fh.write(f"\\newcommand{{\\{k}}}{{{trdec(v)}}}\n")
+        fh.writelines(
+            f"\\newcommand{{\\{k}}}{{{trdec(v)}}}\n" for k, v in m.items()
+        )
 
 
 # ----------------------------------------------------------------------
@@ -1003,11 +972,11 @@ def main(quick=False, raw_dir=RAW, outdir=None):
         drop=True
     )
     rep = dict(rep_dup)
-    rep["exact_duplicates_removed"] = int(len(df_dup) - len(df))
-    rep["rows_clean"] = int(len(df))
+    rep["exact_duplicates_removed"] = len(df_dup) - len(df)
+    rep["rows_clean"] = len(df)
     rep["family_counts"] = df["Family"].value_counts().to_dict()
     rep["label_counts"] = df["Label"].value_counts().to_dict()
-    print("[1b/8] Gercekcilik: dogal oran ve kopyalar (3F)...")
+    print("[2/8] Gercekcilik: dogal oran ve kopyalar (3F)...")
     real = exp_realism({"kopyasız": df, "kopyalar korunmuş": df_dup}, seeds)
     real.to_csv(os.path.join(MET, "cic_realism.csv"), index=False)
     del df_dup
@@ -1018,9 +987,9 @@ def main(quick=False, raw_dir=RAW, outdir=None):
         os.path.join(MET, "cic_outliers.csv"), index=False
     )
 
-    print("[2/8] Ana deney (3A): dirsek ve q95, tum tohumlar...")
-    main_r, fam_e, comp_e, s, X, lab_e, kd, idx = exp_main(df, keep=True)
-    q_r, fam, comp, _, _, lab, _, _ = exp_main(df, keep=True, rule="q95")
+    print("[3/8] Ana deney (3A): dirsek ve q95, tum tohumlar...")
+    main_r, _, _, s, X, _, kd, idx = exp_main(df, keep=True)
+    q_r, _, comp, _, _, lab, _, _ = exp_main(df, keep=True, rule="q95")
     comp.to_csv(os.path.join(MET, "cic_clusters.csv"), index=False)
     fig_kdist(kd, idx, main_r["eps"], q_r["eps"])
     fig_pca(s, X, lab)
@@ -1065,11 +1034,11 @@ def main(quick=False, raw_dir=RAW, outdir=None):
         )
     )
 
-    print("[3/8] Duyarlilik (3B, ornek tohum)...")
+    print("[4/8] Duyarlilik (3B, ornek tohum)...")
     sens = exp_sensitivity(s, X)
     sens.to_csv(os.path.join(MET, "cic_sensitivity.csv"), index=False)
 
-    print("[4/8] Kontaminasyon taramasi (3C)...")
+    print("[5/8] Kontaminasyon taramasi (3C)...")
     cont, cont_fam = exp_contamination(df, seeds)
     cont.to_csv(os.path.join(MET, "cic_contamination.csv"), index=False)
     cont_fam.to_csv(
@@ -1077,7 +1046,7 @@ def main(quick=False, raw_dir=RAW, outdir=None):
     )
     fig_contamination(cont_fam)
 
-    print("[5/8] Olcekleme ablasyonu (3D)...")
+    print("[6/8] Olcekleme ablasyonu (3D)...")
     abl = []
     for name, sc, lg in [
         ("log + RobustScaler", "robust", True),

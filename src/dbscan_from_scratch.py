@@ -26,7 +26,7 @@ from collections import deque
 import numpy as np
 
 # Etiket sabitleri
-NOISE = -1  # Gurultu (Denk. 8)
+NOISE = -1  # Gurultu (Denk. 5)
 UNCLASSIFIED = -2  # Henuz ziyaret edilmemis
 
 # Nokta tipi sabitleri (gorsellestirme icin)
@@ -170,7 +170,7 @@ class DBSCANScratch:
             if self.labels_[q] == NOISE:
                 # Daha once gurultu sanilmisti. Kendi komsulugu kucuk oldugu
                 # icin cekirdek DEGIL, ama bir cekirdegin komsulugunda.
-                # Denk. (7): SINIR nokta olarak kumeye katilir.
+                # Denk. (4): SINIR nokta olarak kumeye katilir.
                 # Tekrar sorgu gerekmez: cekirdek olmadigini zaten biliyoruz.
                 self.labels_[q] = cluster_id
                 self._log("border_from_noise", q, cluster_id)
@@ -203,15 +203,17 @@ class DBSCANScratch:
         return types
 
     def fit_predict(self, X):
+        """DBSCAN'i calistirip kume etiketlerini dondurur (Denk. (1)-(6))."""
         return self.fit(X).labels_
 
     @property
     def n_clusters_(self):
+        """Bulunan kume sayisini dondurur (Denk. (6) bilesen sayisi)."""
         return int(self.labels_.max() + 1) if self.labels_.size else 0
 
 
 # ----------------------------------------------------------------------
-# k-mesafe grafigi ve dirsek (elbow) - Denk. (9)
+# k-mesafe grafigi ve dirsek (elbow) - Denk. (8)-(9)
 # ----------------------------------------------------------------------
 def k_distances(X, k, p=2.0):
     """Her noktanin k. en yakin komsusuna uzakligini (kendisi HARIC) verir.
@@ -258,7 +260,7 @@ def elbow_point(sorted_values):
 # ----------------------------------------------------------------------
 # Denk. (7): yogunluk kestirimi ve esik (raporun III. bolumu)
 def ball_volume(d):
-    """d boyutlu birim kurenin hacmi: V_d = pi^(d/2) / Gamma(d/2 + 1)."""
+    """Denk. (7): d boyutlu birim kure hacmi V_d = pi^(d/2)/Gamma(d/2+1)."""
     return math.pi ** (d / 2) / math.gamma(d / 2 + 1)
 
 

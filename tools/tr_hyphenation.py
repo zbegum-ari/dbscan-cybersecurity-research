@@ -5,6 +5,7 @@ Kural: iki unlu arasindaki son unsuz bir sonraki heceye gecer
 satirlari report/generated/tr_hyphenation.tex dosyasina yazilir.
 """
 
+import itertools
 import re
 import sys
 
@@ -15,7 +16,7 @@ TR = "a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛ"
 def syllabify(w):
     idx = [i for i, ch in enumerate(w) if ch in V]
     cuts = []
-    for a, b in zip(idx, idx[1:]):
+    for a, b in itertools.pairwise(idx):
         cuts.append(b if b - a == 1 else b - 1)
     out, prev = [], 0
     for c in cuts:
@@ -26,7 +27,8 @@ def syllabify(w):
 
 
 def main(src, dst):
-    text = open(src, encoding="utf-8").read()
+    with open(src, encoding="utf-8") as f:
+        text = f.read()
     text = re.sub(r"\\[a-zA-Z]+", " ", text)
     words = set(re.findall(rf"[{TR}]{{6,}}", text))
     lines = []

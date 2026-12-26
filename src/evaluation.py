@@ -20,6 +20,7 @@ from sklearn.metrics import (
 
 
 def binary_metrics(y_true, y_pred):
+    """Ikili tespit metrikleri (Precision/Recall/F1/FPR; Bolum IV-D)."""
     tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
     p = tp / (tp + fp) if tp + fp else 0.0
     r = tp / (tp + fn) if tp + fn else 0.0
@@ -46,13 +47,13 @@ def score_metrics(y_true, score):
 
 
 def roc_points(y_true, score):
+    """ROC egrisi (FPR, TPR) noktalarini dondurur (Deney 3E)."""
     fpr, tpr, _ = roc_curve(y_true, score)
     return fpr, tpr
 
 
 def family_breakdown(families, labels):
-    """Her saldiri ailesinin ne kadari gurultuye, ne kadari kumelere dustu?
-    Ayrica ailenin dagildigi kume sayisi."""
+    """Saldiri ailelerinin gurultu/kume dagilimi (Deney 3A/3C)."""
     df = pd.DataFrame({"family": families, "cluster": labels})
     rows = []
     for fam, g in df.groupby("family"):
@@ -60,7 +61,7 @@ def family_breakdown(families, labels):
         rows.append(
             {
                 "family": fam,
-                "n": int(len(g)),
+                "n": len(g),
                 "noise_pct": round(float((g.cluster == -1).mean() * 100), 2),
                 "clustered_pct": round(
                     float((g.cluster >= 0).mean() * 100), 2
@@ -83,7 +84,7 @@ def cluster_composition(families, labels):
         rows.append(
             {
                 "cluster": int(c),
-                "size": int(len(g)),
+                "size": len(g),
                 "majority": vc.index[0],
                 "purity": round(float(vc.iloc[0] / len(g)), 4),
             }
@@ -100,6 +101,7 @@ def external_indices(families, labels):
 
 
 def weighted_purity(comp):
+    """Kume buyuklugune gore agirlikli ortalama saflik (Deney 3A)."""
     if comp.empty:
         return 0.0
     return round(

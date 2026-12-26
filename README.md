@@ -17,7 +17,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Deneyler Python 3.13, scikit-learn 1.9.1, NumPy 2.5.3 ve pandas 3.0.5 ile çalıştırılmıştır; `requirements.txt` bu sürümleri sabitler.
+Deneyler Python 3.12 / 3.13, scikit-learn 1.9.1, NumPy 2.5.3 ve pandas 3.0.5 ile çalıştırılmıştır; `requirements.txt` bu sürümleri sabitler.
 
 ## Veri seti (CICIDS2017)
 
@@ -53,7 +53,7 @@ python -m src.network_anomaly_detection        # Deney 3 (CICIDS2017)
 python -m src.network_anomaly_detection --tex-only   # yalnızca kayıtlı sonuçlardan LaTeX tablo/makrolarını üret
 ```
 
-Canlı demo için: `notebooks/demo.ipynb`. Sunum ve savunma hazırlığı için: `docs/CALISMA_REHBERI.md` ve slayt slayt konuşma metni `docs/SUNUM_METNI.md`. Sunum görselleri: `python -m src.presentation_figures`.
+Canlı demo için: `notebooks/demo.ipynb`. Sunum görselleri: `python -m src.presentation_figures`.
 
 ## Klasör yapısı
 
@@ -70,7 +70,12 @@ src/
   presentation_figures.py      Sunum görselleri
 tests/
   test_against_sklearn.py      Çekirdek/gürültü kümelerinin birebir eşitliği
+  test_density_equation.py     Denk. (7) yoğunluk eşiği ve birim top hacmi testi
   make_fake_cicids.py          YALNIZCA kod testi için sahte veri (rapora girmez)
+tools/
+  tr_hyphenation.py            Türkçe LaTeX heceleme listesi üreticisi
+notebooks/
+  demo.ipynb                   Canlı demo not defteri
 results/figures, results/metrics   Üretilen şekiller ve sayılar
 report/main.tex                IEEE formatında bildiri (Türkçe)
 report/generated/              Koddan otomatik üretilen tablo ve sayılar
@@ -84,7 +89,7 @@ report/generated/              Koddan otomatik üretilen tablo ve sayılar
 | Denk. (2) ε-komşuluğu, region query | `DBSCANScratch._region_query` |
 | Denk. (3)–(5) çekirdek, sınır, gürültü | `fit`, `_expand_cluster`, `_classify_points` |
 | Denk. (6) ε-grafı ve BFS genişlemesi | `_expand_cluster` |
-| Denk. (7) yoğunluk eşiği | `density_estimate`, `density_threshold` (test: `tests/test_density_equation.py`) |
+| Denk. (7) yoğunluk eşiği | `ball_volume`, `density_estimate`, `density_threshold` (test: `tests/test_density_equation.py`) |
 | Denk. (8) k-mesafe | `k_distances` |
 | Denk. (9) dirsek | `elbow_point` |
 | Denk. (10) yenilik skoru | `network_anomaly_detection.exp_novelty` |
@@ -98,7 +103,7 @@ report/generated/              Koddan otomatik üretilen tablo ve sayılar
 - Bilinen sınırlılık: CICIDS2017'nin özgün MachineLearningCSV sürümü kullanılmıştır; Engelen vd. (2021) ve Lanvin vd. (2023) etiket hatalarını belgelemiş ve düzeltilmiş sürümler yayımlamıştır.
 - Hedef port, kategorik olduğu için mesafeye katılmaz.
 - ε iki etiketsiz kuralla seçilir: log ölçekte k-mesafe dirseği ve k-mesafenin %95 yüzdeliği ("en fazla %5 anomali" ön varsayımı). CICIDS2017'de dirsek kuralı tohuma göre kararsız olduğu (5 tohumun 2'sinde tek dev küme) için ikinci kural ayrıca raporlanır.
-- Tam CICIDS2017 deneyi 2 çekirdekli, 7 GB RAM'li bir ortamda yaklaşık 9 dakikada tamamlandı; daha az bellekte işlem sonlanabilir. Zamanlamalar (`tab_timing`) makineye bağlıdır, sayısal sonuçlar değildir.
+- Tam CICIDS2017 deneyi 8 çekirdekli, 8 GB RAM'li bu ortamda (sentetik deneyler ve testlerle birlikte) yaklaşık 5 dakikada tamamlandı (daha düşük çekirdek/bellekli ortamda ~9 dakika); daha az bellekte işlem sonlanabilir. Zamanlamalar (`tab_timing`) makineye bağlıdır, sayısal sonuçlar değildir.
 - scikit-learn DBSCAN tüm komşulukları bellekte tutar. Belleği aşacak ε ayarları çalıştırılmaz ve sonuç dosyasında "atlandı (bellek)" olarak işaretlenir.
 
 ## Lisans ve atıf

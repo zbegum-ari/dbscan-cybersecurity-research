@@ -1,0 +1,6 @@
+[tool.ruff]
+line-length = 79
+
+[tool.ruff.lint]
+extend-select = ["E402"]
+ignore = ["RUF100"]

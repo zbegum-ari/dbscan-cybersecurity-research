@@ -65,7 +65,7 @@ N_NOISE = 50  # Eklenen uniform gurultu (%10)
 # Veri uretimi
 # ----------------------------------------------------------------------
 def make_noisy(kind, n=N_POINTS, n_noise=N_NOISE, seed=SEED):
-    """Sentetik veri + kontrollu uniform arka plan gurultusu.
+    """Sentetik veri + kontrollu uniform gurultu (Bolum IV-A, Deney 1).
 
     Donus: X (n+n_noise, 2), y (kume no; eklenen gurultu = -1)
     """
@@ -84,7 +84,7 @@ def make_noisy(kind, n=N_POINTS, n_noise=N_NOISE, seed=SEED):
 
 
 def noise_recovery(labels, y_true):
-    """DBSCAN gürültü etiketi ile eklenen gürültünün örtüşmesi."""
+    """DBSCAN gurultu etiketi (Denk. 5) ile eklenen gurultunun ortusmesi."""
     pred = labels == -1
     true = y_true == -1
     tp = int((pred & true).sum())
@@ -104,12 +104,14 @@ def noise_recovery(labels, y_true):
 # 1) k-mesafe grafigi ile eps secimi
 # ----------------------------------------------------------------------
 def choose_eps(X, min_pts=MIN_PTS):
+    """k-mesafe (Denk. 8) ve dirsek (Denk. 9) ile eps secer (Deney 1)."""
     kd = np.sort(k_distances(X, min_pts - 1))
     idx, eps = elbow_point(kd)
     return kd, idx, float(eps)
 
 
 def fig_kdistance(datasets):
+    """Sekil 2 (sol): siralanan 3-mesafe egrileri (Denk. 8-9)."""
     fig, axes = ps.plt.subplots(1, 2, figsize=(ps.COL_W, 1.55))
     out = {}
     for ax, (name, (X, _)) in zip(axes, datasets.items()):
@@ -138,6 +140,7 @@ def fig_kdistance(datasets):
 # 2) Cekirdek / sinir / gurultu
 # ----------------------------------------------------------------------
 def fig_point_types(datasets, eps_map):
+    """Sekil 2 (sag): cekirdek/sinir/gurultu ayrimi (Denk. 3-5)."""
     fig, axes = ps.plt.subplots(1, 2, figsize=(ps.COL_W, 1.75))
     out = {}
     for ax, (name, (X, y)) in zip(axes, datasets.items()):
@@ -195,6 +198,7 @@ def _state_at(trace, n, t):
 
 
 def fig_region_query_steps():
+    """Sekil 1: bolge sorgusu (Denk. 2) ve BFS genislemesinin 4 ani."""
     X, _ = make_moons(n_samples=70, noise=0.07, random_state=SEED)
     rng = np.random.default_rng(SEED)
     X = np.vstack([X, rng.uniform(X.min(0) - 0.2, X.max(0) + 0.2, (8, 2))])
@@ -260,7 +264,7 @@ def fig_region_query_steps():
     return {
         "eps": eps,
         "min_pts": MIN_PTS,
-        "n": int(len(X)),
+        "n": len(X),
         "n_events": len(tr),
         "border_from_noise_events": sum(
             e[0] == "border_from_noise" for e in tr
@@ -273,6 +277,7 @@ def fig_region_query_steps():
 # 4) Mesafe tabanli / hiyerarsik yontemlerle karsilastirma
 # ----------------------------------------------------------------------
 def fig_method_comparison(datasets, eps_map):
+    """Deney 1: K-Means, Ward, tek baglanti ve DBSCAN (Bolum IV-B)."""
     X, y = datasets["moons"]
     models = {
         "K-Means (k=2)": KMeans(2, n_init=10, random_state=SEED).fit_predict(
@@ -313,6 +318,7 @@ MINPTS_GRID = [3, 4, 5, 8, 12, 20]
 
 
 def parameter_grid(X, y):
+    """Deney 2: eps x MinPts parametre duyarlilik izgarasi (Bolum IV-C)."""
     rows = []
     for mp in MINPTS_GRID:
         for eps in EPS_GRID:
@@ -322,7 +328,7 @@ def parameter_grid(X, y):
                 {
                     "eps": float(eps),
                     "min_pts": mp,
-                    "n_clusters": int(len(sizes)),
+                    "n_clusters": len(sizes),
                     "n_noise": int((lab == -1).sum()),
                     "noise_ratio": round(float((lab == -1).mean()), 4),
                     "largest_cluster": int(max(sizes)) if len(sizes) else 0,
@@ -333,10 +339,11 @@ def parameter_grid(X, y):
 
 
 def fig_sensitivity(df, name):
+    """Sekil 3: eps ve MinPts'in kume sayisi/gurultu/ARI etkisi."""
     fig, axes = ps.plt.subplots(1, 3, figsize=(ps.FULL_W, 1.75))
     for i, mp in enumerate(MINPTS_GRID):
         d = df[df.min_pts == mp]
-        kw = dict(color=ps.SERIES[i], label=f"MinPts={mp}", lw=1.1)
+        kw = {"color": ps.SERIES[i], "label": f"MinPts={mp}", "lw": 1.1}
         axes[0].plot(d.eps, d.n_clusters, **kw)
         axes[1].plot(d.eps, d.noise_ratio * 100, **kw)
         axes[2].plot(d.eps, d.ari, **kw)
@@ -419,7 +426,7 @@ def fig_varying_density():
     runs = [
         ("küçük ε", DBSCAN(eps=0.1, min_samples=MIN_PTS)),
         ("büyük ε", DBSCAN(eps=0.5, min_samples=MIN_PTS)),
-        ("HDBSCAN", HDBSCAN(min_cluster_size=15)),
+        ("HDBSCAN", HDBSCAN(min_cluster_size=15, copy=False)),
     ]
     fig, axes = ps.plt.subplots(1, 4, figsize=(ps.FULL_W, 1.6))
     axes[0].plot(kd, color=ps.SERIES[0])
@@ -501,8 +508,10 @@ def write_tex(point_types, comp, agree, timing, dens, steps):
     lines = [
         r"\begin{tabular}{lrrrrrrr}",
         r"\toprule",
-        r"Veri & $\varepsilon$ & Küme & Çekirdek & Sınır & Gürültü & "
-        r"G.-Kesinlik & G.-Duyarlılık \\",
+        (
+            r"Veri & $\varepsilon$ & Küme & Çekirdek & Sınır & Gürültü & "
+            r"G.-Kesinlik & G.-Duyarlılık \\"
+        ),
         r"\midrule",
     ]
     for k, v in point_types.items():
@@ -513,9 +522,8 @@ def write_tex(point_types, comp, agree, timing, dens, steps):
             f"{nr['precision']:.2f} & {nr['recall']:.2f} \\\\"
         )
     lines += [r"\bottomrule", r"\end{tabular}"]
-    open(os.path.join(GEN, "tab_point_types.tex"), "w").write(
-        trdec("\n".join(lines))
-    )
+    with open(os.path.join(GEN, "tab_point_types.tex"), "w") as fh:
+        fh.write(trdec("\n".join(lines)))
 
     lines = [
         r"\begin{tabular}{lrr}",
@@ -528,9 +536,8 @@ def write_tex(point_types, comp, agree, timing, dens, steps):
             f"{t['n']} & {t['scratch_s']:.3f} & {t['sklearn_s']:.3f} \\\\"
         )
     lines += [r"\bottomrule", r"\end{tabular}"]
-    open(os.path.join(GEN, "tab_timing.tex"), "w").write(
-        trdec("\n".join(lines))
-    )
+    with open(os.path.join(GEN, "tab_timing.tex"), "w") as fh:
+        fh.write(trdec("\n".join(lines)))
 
     m = point_types["moons"]
     c = point_types["circles"]
@@ -604,8 +611,10 @@ def write_noise_sweep(df):
     lines = [
         r"\begin{tabular}{rrrrr}",
         r"\toprule",
-        r"Gürültü (\%) & Hilal kesinlik & Hilal duyarlılık & "
-        r"Daire kesinlik & Daire duyarlılık \\",
+        (
+            r"Gürültü (\%) & Hilal kesinlik & Hilal duyarlılık & "
+            r"Daire kesinlik & Daire duyarlılık \\"
+        ),
         r"\midrule",
     ]
     for nn in NOISE_LEVELS:
@@ -616,23 +625,23 @@ def write_noise_sweep(df):
             f"{f(c, 'recall')} \\\\"
         )
     lines += [r"\bottomrule", r"\end{tabular}"]
-    open(os.path.join(GEN, "tab_noise_sweep.tex"), "w").write(
-        trdec("\n".join(lines))
-    )
+    with open(os.path.join(GEN, "tab_noise_sweep.tex"), "w") as fh:
+        fh.write(trdec("\n".join(lines)))
     mo = df[df.kind == "moons"].groupby("n_noise")
     rec = mo.recall.mean()
     mac = {
         "SweepSeeds": str(len(SWEEP_SEEDS)),
-        "SweepRecLow": f"{rec.iloc[0] * 100:.0f}",
-        "SweepRecHigh": f"{rec.iloc[-1] * 100:.0f}",
+        "SweepRecLow": f"{rec.min() * 100:.0f}",
+        "SweepRecHigh": f"{rec.max() * 100:.0f}",
         "SweepRecNine": f"{rec.loc[50] * 100:.0f}",
         "SweepRecNineSd": f"{mo.recall.std().loc[50] * 100:.0f}",
         "SweepPrecNine": f"{mo.precision.mean().loc[50] * 100:.0f}",
         "SweepPrecHigh": f"{mo.precision.mean().iloc[-1] * 100:.0f}",
     }
     with open(os.path.join(GEN, "synthetic_macros.tex"), "a") as fh:
-        for k, v in mac.items():
-            fh.write(f"\\newcommand{{\\{k}}}{{{trdec(v)}}}\n")
+        fh.writelines(
+            f"\\newcommand{{\\{k}}}{{{trdec(v)}}}\n" for k, v in mac.items()
+        )
 
 
 def main():
