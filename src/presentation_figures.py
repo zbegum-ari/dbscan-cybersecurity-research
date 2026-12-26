@@ -27,6 +27,7 @@ INK = "#14213D"
 
 
 def style():
+    """Sunum gorselleri icin sade buyuk yazi matplotlib stilini uygular."""
     ps.apply_style()
     ps.plt.rcParams.update(
         {
@@ -44,6 +45,7 @@ def style():
 
 
 def bare(ax):
+    """Eksen cizgilerini ve isaretlerini gizleyip esit olcek ayarlar."""
     ax.set_xticks([])
     ax.set_yticks([])
     for sp in ax.spines.values():
@@ -52,6 +54,7 @@ def bare(ax):
 
 
 def save(fig, name):
+    """Sunum gorselini 200 DPI PNG olarak results/figures altina yazar."""
     os.makedirs(FIG, exist_ok=True)
     fig.savefig(
         os.path.join(FIG, name + ".png"),
@@ -63,6 +66,7 @@ def save(fig, name):
 
 
 def fig_moons_raw(X):
+    """Sunum: etiketlenmemis ham iki hilal verisini cizer."""
     fig, ax = ps.plt.subplots(figsize=(7, 3.6))
     ax.scatter(X[:, 0], X[:, 1], s=14, c="#8a8a8a", linewidths=0)
     bare(ax)
@@ -70,6 +74,7 @@ def fig_moons_raw(X):
 
 
 def fig_kmeans_vs_dbscan(X):
+    """Sunum: K-Means ve DBSCAN ciktilarini yan yana gosterir."""
     km = KMeans(2, n_init=10, random_state=SEED).fit_predict(X)
     db = DBSCANScratch(eps=0.102, min_pts=4).fit_predict(X)
     fig, axes = ps.plt.subplots(1, 2, figsize=(12.5, 3.9))
@@ -84,6 +89,7 @@ def fig_kmeans_vs_dbscan(X):
 
 
 def fig_clustering():
+    """Sunum: kumeleme kavramini once/sonra semasiyla gosterir."""
     X, _ = make_blobs(
         n_samples=[90, 90, 90],
         centers=[(0, 0), (4, 1), (1.5, 4)],
@@ -236,6 +242,7 @@ def fig_network():
 
 
 def fig_novelty_family():
+    """Sunum: Pazartesi profiline gore aile bazinda tespit cubuk grafigi."""
     nv = pd.read_csv(
         os.path.join(ROOT, "results", "metrics", "cic_novelty_seeds.csv")
     )
@@ -380,6 +387,7 @@ def fig_contamination_annotated():
 
 
 def main():
+    """Tum sunum gorsellerini results/figures altina uretir."""
     style()
     X, _ = make_noisy("moons")
     fig_moons_raw(X)

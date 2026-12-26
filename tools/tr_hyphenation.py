@@ -14,6 +14,7 @@ TR = "a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛ"
 
 
 def syllabify(w):
+    """Turkce kelimeyi unlu-unsuz kuralina gore hecelere ayirir."""
     idx = [i for i, ch in enumerate(w) if ch in V]
     cuts = []
     for a, b in itertools.pairwise(idx):
@@ -27,6 +28,7 @@ def syllabify(w):
 
 
 def main(src, dst):
+    """Rapordan kelimeleri cikarip LaTeX hyphenation dosyasini yazar."""
     with open(src, encoding="utf-8") as f:
         text = f.read()
     text = re.sub(r"\\[a-zA-Z]+", " ", text)

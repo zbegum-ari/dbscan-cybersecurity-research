@@ -31,6 +31,7 @@ FULL_W = 7.16  # IEEE cift sutun (inc)
 
 
 def apply_style():
+    """IEEE tek/cift sutun uyumlu ortak matplotlib stilini uygular."""
     plt.rcParams.update(
         {
             "font.family": "serif",

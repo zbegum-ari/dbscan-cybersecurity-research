@@ -22,11 +22,13 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 
 
 def run(cmd, cwd=ROOT):
+    """Alt sureci yazdirip hata durumunda durarak calistirir."""
     print("\n$ " + " ".join(cmd), flush=True)
     subprocess.run(cmd, cwd=cwd, check=True)
 
 
 def main():
+    """Testler, sentetik/CICIDS deneyleri ve rapor uretimini yurutur."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--skip-report", action="store_true")

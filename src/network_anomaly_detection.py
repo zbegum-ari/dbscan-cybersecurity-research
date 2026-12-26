@@ -454,6 +454,7 @@ def exp_scratch_agreement(X, eps, n=3000, seed=SEED):
 # Sekiller
 # ----------------------------------------------------------------------
 def fig_kdist(kd, idx, eps, eps_q):
+    """Deney 3A: log olcekli k-mesafe ve dirsek/q95 grafigi (Denk. 8-9)."""
     fig, ax = ps.plt.subplots(figsize=(ps.COL_W, 1.5))
     ax.plot(kd, color=ps.SERIES[0])
     ax.scatter([idx], [eps], s=20, color=ps.NOISE_C, zorder=3)
@@ -478,6 +479,7 @@ def fig_kdist(kd, idx, eps, eps_q):
 
 
 def fig_family(fam):
+    """Deney 3A: saldiri ailelerinin gurultu/kume dagilimi grafigi."""
     fam = fam[fam.family != "Other"].sort_values("noise_pct")
     fig, ax = ps.plt.subplots(figsize=(ps.COL_W, 1.45))
     yy = np.arange(len(fam))
@@ -511,6 +513,7 @@ def fig_family(fam):
 
 
 def fig_contamination(fam_df):
+    """Sekil 5: saldiri orani arttikca gurultuye dusen oran (Deney 3C)."""
     g = (
         fam_df[fam_df.family != "Benign"]
         .groupby(["contam", "family"])
@@ -553,6 +556,7 @@ NOV_METHODS = [
 
 
 def fig_roc(curves, res):
+    """Deney 3E: yenilik modu ROC egrileri (DBSCAN vs temel yontemler)."""
     fig, ax = ps.plt.subplots(figsize=(ps.COL_W * 0.62, 1.7))
     for i, (k, name) in enumerate(NOV_METHODS):
         fpr, tpr = curves[k]
@@ -580,6 +584,7 @@ def fig_roc(curves, res):
 
 
 def fig_pca(s, X, lab):
+    """Deney 3A: 2B PCA projeksiyonunda DBSCAN vs gercek etiketler."""
     Z = PCA(2, random_state=SEED).fit_transform(X)
     fig, axes = ps.plt.subplots(
         1, 2, figsize=(ps.FULL_W * 0.75, 2.0), sharex=True, sharey=True
@@ -616,6 +621,7 @@ def fig_pca(s, X, lab):
 # LaTeX ciktilari
 # ----------------------------------------------------------------------
 def tex_table(path, header, rows, align):
+    """Verilen baslik ve satirlardan LaTeX tabular dosyasi yazar."""
     lines = [
         rf"\begin{{tabular}}{{{align}}}",
         r"\toprule",
@@ -629,6 +635,7 @@ def tex_table(path, header, rows, align):
 
 
 def pm(d, c, f=3, scale=1.0):
+    """Ortalama +- standart sapma biciminde metrik dizgesi uretir."""
     v = d[c].astype(float) * scale
     return f"{v.mean():.{f}f}$\\pm${v.std():.{f}f}"
 
@@ -952,6 +959,7 @@ def rebuild_tex():
 
 # ----------------------------------------------------------------------
 def main(quick=False, raw_dir=RAW, outdir=None):
+    """Deney 3A-3F boru hattini calistirir ve ciktiları kaydeder."""
     global N_SAMPLE, FIG, MET, GEN
     if quick:
         N_SAMPLE = 4000

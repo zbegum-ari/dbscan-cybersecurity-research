@@ -460,6 +460,7 @@ def fig_varying_density():
 # 7) Sifirdan uygulama vs scikit-learn
 # ----------------------------------------------------------------------
 def scratch_vs_sklearn():
+    """Sifirdan DBSCAN ve scikit-learn uyumu/zamanlamasi (Bolum IV-C)."""
     agree = {"settings": 0, "core_equal": 0, "noise_equal": 0, "min_ari": 1.0}
     for kind in ("moons", "circles"):
         X, _ = make_noisy(kind)
@@ -503,6 +504,7 @@ def scratch_vs_sklearn():
 # LaTeX tablo uretimi
 # ----------------------------------------------------------------------
 def write_tex(point_types, comp, agree, timing, dens, steps):
+    """Sentetik deney tablo ve makrolarini LaTeX'e yazar (Bolum IV)."""
     os.makedirs(GEN, exist_ok=True)
     names = {"moons": "İki hilal", "circles": "İç içe daireler"}
     lines = [
@@ -578,6 +580,7 @@ SWEEP_SEEDS = list(range(42, 52))
 
 
 def noise_sweep():
+    """Deney 1: gurultu orani %2-29 ve 10 tohum taramasi (Bolum IV-B)."""
     rows = []
     for kind in ("moons", "circles"):
         for nn in NOISE_LEVELS:
@@ -603,6 +606,7 @@ def noise_sweep():
 
 
 def write_noise_sweep(df):
+    """Gurultu taramasi tablosu ve makrolarini LaTeX'e yazar (Deney 1)."""
     g = df.groupby(["kind", "n_noise"])
 
     def f(d, c):
@@ -645,6 +649,7 @@ def write_noise_sweep(df):
 
 
 def main():
+    """Deney 1-2'yi calistirip sekil, metrik ve LaTeX ciktilarini uretir."""
     np.random.seed(SEED)
     ps.apply_style()
     os.makedirs(MET, exist_ok=True)
